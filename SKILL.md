@@ -23,7 +23,7 @@ Small tweaks (a typo, a colour, one line) skip this skill.
 ## 1. Grill
 
 One question at a time, plain words, your recommended answer first with one line of why.
-Product first: who the site is for, what it is for, the one thing a visitor should do or feel.
+Product first: whose site it is (the user's own, a client's, or meant to look professional; the user's own sites need a stand-out moment of personality, the others may be clean and simple), who it is for, what it is for, the one thing a visitor should do or feel.
 Then design: site type, level (dramatic / clean and professional / simple but never boring), reference, light or dark, motion, how much the phone matters, stack.
 Skip anything the notes already answer. Roughly 6-12 questions for a new site, 0-2 for a change.
 Stop when the remaining answers would not change what gets built. Write the answers to `design-notes.md`.
@@ -49,6 +49,7 @@ The user's reference wins over everything, including the no-slop defaults in cor
 Build it inside the real project with the real stack, tokens and components. An approved sample is the final hero and is never rebuilt.
 - New site or new look: two takes as **one build with a switch**. Shared code; the takes differ only in tokens, layout and motion settings. The user flips between them live and can mix ("A's layout, B's colours"). Delete the losing settings.
 - A change to an existing look: one take, no switch.
+- Quality over ambition: if an idea can't look top quality without heavy usage, say so before building, give a cheaper idea that can look great, and let the user choose. A big idea done badly loses to a smaller one done well.
 - 3D or visual centrepiece: realistic from the first sample. Prefer vetted CC0 models, textures and photos over hand-coded detail. Ask before each download and record licence, creator and URL in `design-notes.md`. Polish only what is in the first view.
 - Gallery (`config.gallery`): reuse invisible plumbing freely (renderer setup, hold-still handling, drawer logic, reveal timing). Use a signature piece (anything a visitor would notice) only when this site's reference or grill points to it. Check `config.galleryLog` first and warn before repeating a piece another site already uses; log every use.
 
