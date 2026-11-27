@@ -1,0 +1,14 @@
+{
+  "user": "your name, as TODO(<user>) markers and the judge brief use it",
+  "taste": {
+    "core": "/path/to/notes/What I want from design.md",
+    "types": "/path/to/notes/Design type - <Type>.md"
+  },
+  "references": "~/.claude/design-memory/references",
+  "lessons": "~/.claude/design-memory/lessons.md",
+  "words": "~/.claude/design-memory/words.md",
+  "gallery": "/path/to/your/component-gallery (optional)",
+  "galleryLog": "~/.claude/design-memory/gallery-log.md",
+  "judgeModel": "sonnet",
+  "privateTerms": ["your name", "your notes folder"]
+}
