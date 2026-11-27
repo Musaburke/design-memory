@@ -7,7 +7,7 @@ Most design skills bring their own taste. This one learns yours: it grills you b
 ## What's in it
 
 - `SKILL.md`: the run, from grill to check-in.
-- `layers/`: core rules for every site, plus one starter file per site type (showpiece, story, interactive, tool, guide). Your own taste notes sit beside these, outside the repo.
+- `layers/`: core rules for every site, plus one starter file per site type (showpiece, story, interactive, tool, guide, business). Your own taste notes sit beside these, outside the repo.
 - `judge.md`: one strict reviewer that predicts your verdict and is scored against your real calls.
 - `checks/not-basic.md`: the quality bar read against screenshots.
 - `scripts/`: screenshots, a Chrome + WebKit motion check, token use per check-in, the judge's score, a chat-log feedback extractor and a privacy check.

@@ -1,6 +1,6 @@
 ---
 name: design-memory
-description: The main design skill for building, redesigning or restyling any website or web app screen (portfolio, landing page, story site, game, dashboard, guide), in any stack. It grills the user first, builds from their own references and remembered taste rather than a house style, shows a real first sample that stays in the build, checks motion and quality before showing anything, has a strict judge trained on the user's own decisions, and learns from every piece of feedback. Use it whenever a page or section is being designed or its look changed, when the user says a site looks basic, generic, sloppy or "AI-made", or gives a reference site, screenshot or reel to build from. Not for one-line tweaks (a typo, a colour).
+description: The main design skill for building, redesigning or restyling any website or web app screen (portfolio, landing page, story site, game, dashboard, guide, business site), in any stack. It grills the user first, builds from their own references and remembered taste rather than a house style, shows a real first sample that stays in the build, checks motion and quality before showing anything, has a strict judge trained on the user's own decisions, and learns from every piece of feedback. Use it whenever a page or section is being designed or its look changed, when the user says a site looks basic, generic, sloppy or "AI-made", or gives a reference site, screenshot or reel to build from. Not for one-line tweaks (a typo, a colour).
 ---
 
 # design-memory
@@ -31,7 +31,7 @@ Stop when the remaining answers would not change what gets built. Write the answ
 ## 2. Stack
 
 By type, unless the repo already has one (then keep it):
-Astro + Tailwind for Showpiece, Story, Interactive and Guide; add Three.js for a 3D centrepiece.
+Astro + Tailwind for Showpiece, Story, Interactive, Guide and Business; add Three.js for a 3D centrepiece.
 React or Next only for Tool sites that are real apps (logins, live data).
 
 ## 3. Study the reference
