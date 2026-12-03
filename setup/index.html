@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#24211f">
 <title>design-memory setup</title>
 <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
 <style>
@@ -31,7 +33,9 @@
   }
   * { box-sizing: border-box; margin: 0; }
   [hidden] { display: none !important; }
+  html { color-scheme: dark; }
   html, body { height: 100%; }
+  h1, h2 { text-wrap: balance; }
   body {
     background: var(--bg);
     color: var(--ink);
@@ -273,7 +277,7 @@
         <span class="count" id="count"></span>
       </div>
       <div class="frame" id="frame">
-        <div class="wait" id="wait"><div>Loading screens<i></i></div></div>
+        <div class="wait" id="wait"><div>Loading screens…<i></i></div></div>
       </div>
       <div class="controls">
         <button class="vote nope" id="b-nope" aria-pressed="false">Not for me <kbd>D</kbd></button>
@@ -286,7 +290,7 @@
           <div class="chips" id="chips"></div>
           <div class="why-row">
             <label class="sr" for="note">Anything else, in your words</label>
-            <input class="note" id="note" placeholder="Anything else, in your words (optional)" maxlength="300" autocomplete="off">
+            <input class="note" id="note" name="note" placeholder="Anything else, in your words (optional)…" maxlength="300" autocomplete="off">
             <button class="next" id="b-next">Next <span aria-hidden="true">&rarr;</span></button>
           </div>
         </div>
@@ -307,7 +311,7 @@
       </div>
       <div class="add" id="add">
         <p>Got a site you love or can't stand? Add it and rate it too.</p>
-        <form id="add-form"><label class="sr" for="add-url">Site address</label><input class="note" id="add-url" placeholder="https://..." inputmode="url" autocomplete="off"><button class="next" type="submit">Add</button></form>
+        <form id="add-form"><label class="sr" for="add-url">Site address</label><input class="note" id="add-url" type="url" name="url" placeholder="https://example.com…" autocomplete="off" spellcheck="false"><button class="next" type="submit">Add</button></form>
         <div class="err" id="add-err" role="status"></div>
       </div>
       <div class="err" id="rate-err" role="status"></div>
@@ -353,7 +357,7 @@
       <div class="finish-row">
         <div class="name-field">
           <label for="name">What should Claude call you? <span>Optional. Claude uses it when it leaves you something to fill in.</span></label>
-          <input class="note" id="name" maxlength="40" autocomplete="given-name" placeholder="Your name">
+          <input class="note" id="name" name="name" maxlength="40" autocomplete="given-name" placeholder="Your name…">
         </div>
         <button class="btn finish" id="b-close">Finish setup</button>
       </div>
@@ -415,7 +419,7 @@ function renderFrame() {
   $('#wait').hidden = !!s;
   const unrated = S.screens.filter((x) => !S.ratings[x.id]);
   const loading = S.screens.some((x) => x.status === 'loading');
-  $('#wait').firstElementChild.firstChild.nodeValue = s ? '' : loading ? 'Loading screens' : (S.readiness.ready ? 'That was the last one.' : 'No screens left.');
+  $('#wait').firstElementChild.firstChild.nodeValue = s ? '' : loading ? 'Loading screens…' : (S.readiness.ready ? 'That was the last one.' : 'No screens left.');
   $('#wait').querySelector('i').hidden = !loading;
   const done = Object.keys(S.ratings).length;
   $('#count').textContent = `${Math.min(done + 1, S.screens.length)} of ${S.screens.length}`;
@@ -550,7 +554,7 @@ function renderDone() {
   [...$('#lines').children].forEach((li, i) => (li.textContent = s.summary[i]));
   const list = (ul, items) => { ul.innerHTML = ''; for (const t of items || []) { const li = document.createElement('li'); li.textContent = t.split(':')[0]; li.title = t; ul.appendChild(li); } };
   list($('#d-like'), s.likes); list($('#d-nope'), s.rejectNames);
-  if (!$('#liked').children.length) Object.entries(S.ratings).filter(([, r]) => r.verdict === 'like').slice(0, 5).forEach(([id], i) => { const im = new Image(); im.src = `/shots/${id}.jpg?t=${TOKEN}`; im.alt = 'A screen you liked'; im.style.animationDelay = i * 80 + 'ms'; $('#liked').appendChild(im); });
+  if (!$('#liked').children.length) Object.entries(S.ratings).filter(([, r]) => r.verdict === 'like').slice(0, 5).forEach(([id], i) => { const im = new Image(160, 100); im.src = `/shots/${id}.jpg?t=${TOKEN}`; im.alt = 'A screen you liked'; im.style.animationDelay = i * 80 + 'ms'; $('#liked').appendChild(im); });
   const style = (S.clashes || []).filter((c) => c.kind === 'style');
   $('#clash').hidden = !style.length || S.routed || S.clashAnswer;
   $('#clash-list').innerHTML = '';
@@ -579,7 +583,7 @@ function render() {
       let n = 0;
       for (const [id, r] of Object.entries(S.ratings)) {
         if (r.verdict === 'skip') continue;
-        const im = new Image(); im.src = `/shots/${id}.jpg?t=${TOKEN}`; im.alt = ''; im.style.animationDelay = (n++ * 70) + 'ms';
+        const im = new Image(160, 100); im.src = `/shots/${id}.jpg?t=${TOKEN}`; im.alt = ''; im.style.animationDelay = (n++ * 70) + 'ms';
         $(r.verdict === 'like' ? '#sort-like' : '#sort-nope').appendChild(im);
       }
     }
