@@ -8,9 +8,9 @@
 // "unsure" predictions are left out of the score: the judge handed the call to the user, as it should.
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
-import { homedir } from 'node:os';
+import { dataDir } from './lib/config.mjs';
 
-const file = join(homedir(), '.claude', 'design-memory', 'judge-score.json');
+const file = join(dataDir, 'judge-score.json');
 const rows = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : [];
 const [cmd, site, predicted, actual] = process.argv.slice(2);
 

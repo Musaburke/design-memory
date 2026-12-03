@@ -8,11 +8,12 @@
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { homedir } from 'node:os';
+import { dataDir } from './lib/config.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name) => { const i = args.indexOf(name); return i > -1 ? args[i + 1] : undefined; };
 const max = Number(flag('--max') ?? 600);
-const out = flag('--out') ?? join(homedir(), '.claude', 'design-memory', 'feedback-extract.md');
+const out = flag('--out') ?? join(dataDir, 'feedback-extract.md');
 const projects = join(homedir(), '.claude', 'projects');
 
 // Words people use when they react to a design. Broad on purpose; the cap keeps the file small.

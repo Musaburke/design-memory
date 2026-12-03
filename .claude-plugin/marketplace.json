@@ -1,0 +1,12 @@
+{
+  "name": "design-memory",
+  "description": "design-memory: the design skill that learns your taste.",
+  "owner": { "name": "Musaburke" },
+  "plugins": [
+    {
+      "name": "design-memory",
+      "source": ".",
+      "description": "A design skill that learns your taste and has a judge trained on your own calls."
+    }
+  ]
+}

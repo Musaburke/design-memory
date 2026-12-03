@@ -1,43 +1,18 @@
 # The judge
 
-An examples judge. Its one job is to stop work the user would reject from reaching them, judged for what the screen is for. It learns their taste from their own past calls: each run it sees 3 screens they liked and 3 they rejected that look most like the build, with their notes, and decides which side the build sits on. One judge, never a panel. It runs as a fresh `design-judge` subagent (`~/.claude/agents/design-judge.md`: Read tool only; send just the brief file's path) at the three milestones (hero, first page, end) and never loops. Skipping a milestone run to save usage is the user's call, not yours: ask first.
+An examples judge. Its one job is to stop work the user would reject from reaching them, judged for what the screen is for. It learns their taste from their own past calls: each run it sees 3 screens they liked and 3 they rejected that look most like the build, with their notes, and decides which side the build sits on. One judge, never a panel. It runs as a fresh `design-judge` subagent (this skill's `agents/design-judge.md`, shipped with the plugin; an older install has it in `~/.claude/agents/`; Read tool only; send just the brief file's path) at the three milestones (hero, first page, end) and never loops. Skipping a milestone run to save usage is the user's call, not yours: ask first.
 
-Why examples (2 Dec 2026, locked check set of 20): the taste-notes brief got 11/20 right, the 6-flag checklist 14/20 (it let most bad screens through), and "one flag rejects" 11/20 (it rejected 9 of 10 good screens). The examples judge got 17/20: 8 of 10 bad screens caught, 0 good screens rejected, 2 unsure. Rules could not tell which kind of dark or plain the user is happy with; their own pictures can. Research agrees: personal taste beats general rules, and a person's own labelled examples are what teaches it. Each run costs about 21k tokens with the `design-judge` agent (51k with a general-purpose one; measured 3 Dec 2026 on Jarvis home, same verdict).
+Why examples, how it was tested and what each run costs: `docs/judge.md`.
 
-## Pick the examples
+## Write the brief
 
-`node scripts/pick-examples.mjs <site type> <the key screenshot>` prints 6 examples from `config.judgeBank` (same site type first, then nearest brightness). Use the build's main screen. After every check-in, add each screen the user gave a verdict on: `node scripts/pick-examples.mjs add <id> <type> <accept|reject> <screenshot> "<what it is>" "<their note, their words>"`. The bank grows with every round.
+Run `node scripts/judge-brief.mjs <site type> <build.txt> --notes <notes.txt>`. It picks the 6 examples itself (`pick-examples.mjs`: same site type first, then nearest brightness, from `config.judgeBank`) and fills `templates/judge-brief.md`, so the words never drift.
+- `build.txt`: one line per screen, `path | whose site and what type, what the screen is for, where it sits (top, partway down a long page)`. Key screens only, at most 6, desktop and phone, so the total stays at 12 images. The first is the key screen for picking examples.
+- `notes.txt`: the "Agreed" list and chosen look from `design-notes.md`, at most 10 lines. Leave it out if there are no notes.
+- Reject names and extra rules come from `config.rejectNames` and `config.judgeRules`: each user's own words.
+Send the agent only the printed path.
 
-## Brief to send (fill in the brackets, send nothing else)
-
-> You judge web screens for one person, the user. Your job: predict whether they would accept or reject a new screen, so work they would reject never reaches them. Their taste is personal, not general good design, so learn it from their own past calls below. Be blunt, no praise.
->
-> Their past calls on similar screens (open each image):
-> [the 6 examples from pick-examples.mjs, pasted as printed]
->
-> Names for what they reject (use these to say what you see):
-> 1 Plain: one flat colour behind everything, flat cards, nothing lit, textured or moving.
-> 2 Empty: a big unplanned blank area, or small text on a big blank or dark field.
-> 3 Underlined links: rows of underlined links, an unstyled footer, the default browser look.
-> 4 Boxy: hard rectangle or thin outlined buttons, cut-out boxes, a basic search bar.
-> 5 Cluttered: content thrown on without grouping, a packed header or sidebar, promo strips.
-> 6 Cheap colour: loud toy colours, clashing colour families, murky tones, cartoon or fake visuals.
->
-> This site's own notes (they win; never flag what they chose): [the "Agreed" list and chosen look from design-notes.md, at most 10 lines; "none" if no notes]
-> The build: [numbered screenshot paths, desktop and phone; for each, one line: whose site and what type, what the screen is for, and where it sits (top, partway down a long page). Key screens only, at most 6 so the total stays at 12 images]
->
-> Open every image listed (examples and build) with the Read tool, one call per path. Not one may be skipped. Open nothing else.
->
-> How to decide: compare the build with the examples. Which ones does it most resemble in the things their notes care about? If it shares what made them reject an example, reject. If it is closer to the liked ones, accept, even with a small flaw they accepted in a liked example. Say unsure only if it truly sits between. Judge the screen for what it is for. Also reject a visible draft leftover (a TODO, placeholder text, a dev switch), a broken layout, or motion whose in-between frames look odd.
-> Never propose a glow field or colour wash; colour goes in small accents.
->
-> Answer in at most 6 lines:
-> OPENED: every image you opened, and how many were listed ("1-10 of 10")
-> CLOSEST: the example(s) the build most resembles, and why, 12 words max
-> FLAGS: flags you clearly see as "number name: where", or none
-> VERDICT: accept | reject | unsure
-> TOP FIX: the one change that would most help, or none
-> ONLY THE USER CAN JUDGE: what stills cannot show (true motion feel, Safari)
+After every check-in, add each screen the user gave a verdict on: `node scripts/pick-examples.mjs add <id> <type> <accept|reject> <screenshot> "<what it is>" "<their note, their words>"`. The bank grows with every round.
 
 Screenshots must be sharp and taken at rest (not mid-scroll or mid-fade). The judge sees only stills, and a soft or cropped capture of good work reads as bad work.
 
@@ -74,10 +49,14 @@ Its own block, apart from your words, so the user sees what the judge thinks and
 
 If the judge did not run at a milestone, the box still appears with one line: `Judge · [milestone] · not run ([reason])`.
 
+## Modes
+
+`config.judgeMode`: `off` skips the run (the box says `not run (off)`); `advise` shows the box and changes nothing (skip "After it answers" steps 1-3); `fix` is the full flow below; `gate` is `fix`, but work still rejected after the fix round is not shown: report the reasons and the top fix instead.
+
 ## Model
 
-`config.judgeModel`. It is set by test: run the candidate models on the held-back teaching pairs, and keep the cheapest one unless a stronger one clearly matches the user more often. Re-test when new models come out.
+`config.judgeModel`. Chosen by test (`docs/judge.md`); re-test when new models come out.
 
 ## Kill switch
 
-After 2 real sites, if agreement is under 8 in 10 (verdicts and calls together), stop running the judge and tell the user. It is not earning its cost.
+After 2 real sites, if agreement is under 8 in 10 (verdicts and calls together), stop running the judge and tell the user.

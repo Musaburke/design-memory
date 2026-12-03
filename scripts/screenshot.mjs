@@ -11,7 +11,8 @@
 // --scroll 2400 or --scroll #journey+900 scrolls there before a viewport shot (for pinned or scroll-driven sections).
 // Default is 1x JPEG, which is cheap to read back. --hd = 2x, --png = PNG (use both for project captures).
 // Needs Google Chrome installed (uses playwright-core with channel "chrome", no browser download).
-import { chromium } from 'playwright-core';
+import { playwright } from './lib/pw.mjs';
+const { chromium } = await playwright();
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 

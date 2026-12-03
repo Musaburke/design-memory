@@ -12,8 +12,9 @@
 // --throttle 4 slows Chrome's CPU 4x (a rough mid-range phone; it models CPU, not GPU).
 // --frames 6 saves that many evenly spaced frames during the Chrome scroll to .tmp/frames/ (for the judge).
 // WebKit is close to Safari but not Safari. Anything only Safari could show stays unchecked: say so.
-// Chrome needs Google Chrome installed; WebKit comes from `npm run setup` in this skill's folder.
-import { chromium, webkit } from 'playwright-core';
+// Chrome needs Google Chrome installed; WebKit downloads the first time this runs.
+import { playwright, ensureWebkit } from './lib/pw.mjs';
+const { chromium, webkit } = await playwright();
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -88,5 +89,13 @@ async function run(engine, name) {
 }
 
 await run(chromium, 'chrome');
-if (!args.includes('--no-webkit')) await run(webkit, 'webkit');
+if (!args.includes('--no-webkit')) {
+  try { await run(webkit, 'webkit'); }
+  catch (e) {
+    if (!/Executable doesn't exist|browserType.launch/.test(String(e))) throw e;
+    console.log('WebKit not downloaded yet: fetching it once (about 70 MB)...');
+    await ensureWebkit();
+    await run(webkit, 'webkit');
+  }
+}
 console.log('Safari itself is unchecked: WebKit is close but not identical.');

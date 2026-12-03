@@ -1,6 +1,6 @@
 ---
 name: design-memory
-description: The main design skill for building, redesigning or restyling any website or web app screen (portfolio, landing page, story site, game, dashboard, guide, business site), in any stack. It grills the user first, builds from their own references and remembered taste rather than a house style, shows a real first sample that stays in the build, checks motion and quality before showing anything, has a strict judge trained on the user's own decisions, and learns from every piece of feedback. Use it whenever a page or section is being designed or its look changed, when the user says a site looks basic, generic, sloppy or "AI-made", or gives a reference site, screenshot or reel to build from. Not for one-line tweaks (a typo, a colour).
+description: Main design skill for building, redesigning or restyling any website or app screen, in any stack. Grills first, builds from the user's own references and remembered taste (not a house style), keeps the first sample in the build, gates motion and quality, runs a judge trained on the user's own calls, and learns from feedback. Use when a page's look is made or changed, when it looks basic, generic or AI-made, or when given a reference site, screenshot or reel. Not for one-line tweaks.
 ---
 
 # design-memory
@@ -10,7 +10,8 @@ Usage and quality are joint top priorities. When two ways give the same quality,
 
 ## 0. Load only what this build needs
 
-1. Read `config.json` in this skill's folder (copy `config.example.json` if it is missing and ask the user for their paths).
+1. Find the config: `node scripts/lib/where.mjs` prints its path (`~/.claude/design-memory/config.json`; an old install may keep it in this folder). None yet: read `steps/setup.md` and run setup first, then carry on with the task.
+   Scripts below are in this skill's folder (`${CLAUDE_PLUGIN_ROOT}` in a plugin install); run them with its full path.
 2. Load, and nothing else:
    - `layers/core.md` plus the user's core taste note (`config.taste.core`).
    - The one site type for this build: `layers/types/<type>.md` plus the user's note for that type (`config.taste.types`, `<Type>` filled in). Never load another type.
@@ -38,13 +39,7 @@ React or Next only for Tool sites that are real apps (logins, live data).
 
 ## 3. Study the reference
 
-The user's reference wins over everything, including the no-slop defaults in core.
-- Look in `config.references` (studied breakdowns) and `config.taste.referenceList` (sites the user likes) first. A reference studied before is never studied again.
-- Default: one small screenshot per part you need (`scripts/screenshot.mjs <url> --size 1440x900`), then a breakdown of at most 10 lines: what to borrow, exact where it matters ("drawer staggers 60 ms, eases out, 0.4 s"). Save it as `config.references/<host>.md`.
-- Reels and videos: run `video-learn`, keep key frames only.
-- Need one exact value (a curve, a font)? Read only that bit of the site's code.
-- "Go deep" from the user: read the code or sweep the whole site.
-- Galleries that block browsers (land-book, deck.gallery): ask for a screenshot.
+The user's reference wins over everything, including the no-slop defaults in core. To study one, read `steps/reference.md` first.
 
 ## 4. Sample: the first stop on the road, never a detour
 
@@ -72,8 +67,8 @@ Run all of these yourself. Show nothing that fails one.
 
 ## 7. Judge
 
-At each milestone, run `judge.md` as a fresh subagent (model from `config.judgeModel`). Give it only what that file lists: 6 examples from `scripts/pick-examples.mjs`, the site's own notes and the screens. After each check-in, add the screens the user judged to the bank.
-Then follow its "After it answers": fix, match check, before/after page, the judge box in chat, and log the verdict and every call the user answers. Every screen the user judged goes into the judge's bank (`pick-examples.mjs add`), the ones it got wrong above all.
+`config.judgeMode` sets what it may do: `off`, `advise` (judge box only, change nothing), `fix` (fix, then show both verdicts; the default) or `gate` (as fix, but work rejected twice is held back with its reasons). The user changes it any time ("judge: advise"); write it to config.
+At each milestone (unless the mode is `off`), follow `judge.md`: `scripts/judge-brief.mjs` writes the brief, the `design-judge` agent answers, and judge.md says what to do next. Every screen the user judged goes into the bank (`pick-examples.mjs add`), the ones it got wrong above all.
 
 ## 8. Words
 
@@ -83,16 +78,7 @@ Load `copywriting` only for pages whose job is to sell.
 
 ## 9. Feedback and learning
 
-- **Never act on vague feedback** ("basic", "don't like it", "off"). Ask one pinpoint question with 2-3 concrete guesses ("too plain in colour, too still, or too empty?"), then fix only that.
-- "Barely any better" means rethink the approach, not tweak it.
-- Save each lesson at once and report it in one line: `Learned: <lesson> (all sites | <type> | this site)`. The user can say no or narrow the scope.
-  - all sites goes to the core taste note, a type goes to that type's note, this site goes to `design-notes.md`, and a technical lesson goes to `config.lessons`.
-  - Record what the user's vague words mean ("basic = no texture and flat light") in `config.words`, so you ask less next time.
-- Every lesson carries a date and a confirmed count: `- <lesson> (2026-11-27, x1)`. When a build that follows it gets accepted, raise the count.
-- A lesson moves up a layer only when it shows on 2+ types, and only after asking.
-- When the user contradicts an old lesson, ask once: "You used to say X. Has that changed?" Never overwrite silently.
-- Every note has a cap of 60 lines. At the cap, merge overlapping lessons and offer the oldest unconfirmed ones to keep or drop.
-- Writing to the user's notes follows that folder's own rules (its CLAUDE.md, if any).
+Whenever the user gives feedback, read `steps/learning.md` before acting on it. Never act on vague feedback: ask one pinpoint question first.
 
 ## 10. Report each check-in
 
@@ -103,8 +89,8 @@ If one part keeps costing more than its share, say so and suggest a cut.
 ## Helpers
 
 `emil-design-eng` and `apple-design` handle polish and motion feel only. They never set the style.
-No other design skill runs alongside this one.
+No other design skill runs alongside this one. If another style-setting design skill already loaded for this task, ignore its style rules; this skill and the user's taste decide the look.
 
 ## Unattended runs
 
-Only when `node scripts/judge-score.mjs` shows 9 or more in 10 agreement on held-back work. Even then, only build past an approved hero, never a new look, and leave every "unsure" for the user.
+Only as `steps/unattended.md` allows. Read it before any run the user isn't watching.

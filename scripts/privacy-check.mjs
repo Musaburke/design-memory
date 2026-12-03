@@ -6,16 +6,20 @@ import { execSync } from 'node:child_process';
 import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { loadConfig } from './lib/config.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const config = existsSync(join(root, 'config.json')) ? JSON.parse(readFileSync(join(root, 'config.json'), 'utf8')) : {};
+const config = loadConfig({ required: false }) ?? {};
 const terms = ['/Users/', '~/Brain', ...(config.privateTerms ?? [])];
 const files = execSync('git ls-files', { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean);
 
 let bad = 0;
 if (files.includes('config.json')) { console.log('config.json is tracked: it holds personal paths'); bad++; }
-for (const f of files.filter((f) => f !== 'scripts/privacy-check.mjs')) {
-  readFileSync(join(root, f), 'utf8').split('\n').forEach((line, i) => {
+for (const f of files.filter((f) => f !== 'scripts/privacy-check.mjs' && !/\.(png|jpe?g|gif|webp|ico|woff2?)$/i.test(f))) {
+  readFileSync(join(root, f), 'utf8').split('\n').forEach((raw, i) => {
+    // publicAllow: strings that are meant to be public (the repo's own address), removed before checking.
+    let line = raw;
+    for (const a of config.publicAllow ?? []) line = line.split(a).join('');
     for (const t of terms) if (line.toLowerCase().includes(t.toLowerCase())) { console.log(`${f}:${i + 1}  "${t}"`); bad++; }
   });
 }
