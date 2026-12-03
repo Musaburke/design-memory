@@ -119,12 +119,13 @@ const capturing = startCapture([...state.screens, ...state.spares]);
 
 // ---------- the "ready" rule ----------
 // Taste counts as clear at 6 likes, 6 dislikes and 3 dislike reasons each picked on 2+ screens.
+// A rating keeps what they liked and what they disliked separately: a liked screen can have parts they dislike, and the other way round.
 function readiness() {
   const r = Object.values(state.ratings);
   const likes = r.filter((x) => x.verdict === 'like').length;
   const dislikes = r.filter((x) => x.verdict === 'dislike').length;
   const reasonCount = {};
-  for (const x of r) if (x.verdict === 'dislike') for (const c of x.reasons ?? []) reasonCount[c] = (reasonCount[c] ?? 0) + 1;
+  for (const x of r) for (const c of x.disliked ?? []) reasonCount[c] = (reasonCount[c] ?? 0) + 1;
   const backed = Object.entries(reasonCount).filter(([, n]) => n >= 2).map(([c]) => c);
   const need = { likes: Math.max(0, 6 - likes), dislikes: Math.max(0, 6 - dislikes), reasons: Math.max(0, 3 - backed.length) };
   const parts = [Math.min(likes, 6) / 6, Math.min(dislikes, 6) / 6, Math.min(backed.length, 3) / 3];
@@ -197,8 +198,10 @@ function claude(prompt, { tools = [], agent } = {}) {
 const ratingText = (id) => {
   const x = state.ratings[id];
   const scr = [...state.screens, ...state.spares].find((s) => s.id === id);
-  const reasons = x.reasons?.length ? `${x.verdict === 'like' ? 'Liked' : 'Disliked'}: ${x.reasons.join(', ').toLowerCase()}.` : '';
-  return [reasons, x.note ? `"${x.note}"` : ''].filter(Boolean).join(' ') || (x.verdict === 'like' ? 'Liked it.' : 'Disliked it.');
+  const liked = x.liked?.length ? `Liked: ${x.liked.join(', ').toLowerCase()}.` : '';
+  const disliked = x.disliked?.length ? `Disliked: ${x.disliked.join(', ').toLowerCase()}.` : '';
+  const parts = x.verdict === 'like' ? [liked, disliked] : [disliked, liked];
+  return [...parts, x.note ? `"${x.note}"` : ''].filter(Boolean).join(' ') || (x.verdict === 'like' ? 'Liked it.' : 'Disliked it.');
 };
 
 async function wordsPass() {
@@ -373,9 +376,11 @@ const server = http.createServer(async (req, res) => {
   try { body = await readBody(req); } catch { return send(res, 400, { error: 'bad json' }); }
 
   if (u.pathname === '/api/rate') {
-    const { id, verdict, reasons = [], note = '' } = body;
+    const { id, verdict, liked = [], disliked = [], note = '' } = body;
+    const clean = (a) => (Array.isArray(a) ? a : []).filter((r) => typeof r === 'string').slice(0, 12).map((r) => r.slice(0, 40));
     if (!state.screens.some((x) => x.id === id) || !['like', 'dislike', 'skip'].includes(verdict)) return send(res, 400, { error: 'bad rating' });
-    state.ratings[id] = { verdict, reasons: reasons.filter((r) => typeof r === 'string').slice(0, 8).map((r) => r.slice(0, 40)), note: String(note).slice(0, 300) };
+    delete state.ratings[id]; // re-rating moves it to the end, so Back always undoes the latest
+    state.ratings[id] = { verdict, liked: clean(liked), disliked: clean(disliked), note: String(note).slice(0, 300) };
     save();
     return send(res, 200, publicState());
   }
