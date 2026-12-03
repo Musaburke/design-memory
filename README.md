@@ -10,11 +10,11 @@ Most design skills bring their own taste, so everything comes out looking like e
 
 Paste that into Claude Code, then ask for any page. Setup opens by itself the first time.
 
-![Rating screens during setup: like or not, tap a reason, and your taste builds up on the right](assets/setup.gif)
+![Rating screens during setup: like or dislike, tap a reason, and your taste builds up in the piles below](assets/setup.gif)
 
 ## How it works
 
-- **It learns your taste in about 3 minutes.** You rate about 24 real website screens: like, not for me, or skip, plus a reason if you want. No typing needed, and rating costs no tokens.
+- **It learns your taste in about 3 minutes.** You rate about 24 real website screens: like, dislike, or skip, plus a reason if you want. No typing needed, and rating costs no tokens.
 - **It builds the way you would.** Every design job starts with a short interview, works from your references, and keeps the first sample in the real build. It checks phone and desktop screenshots and scroll smoothness before you see anything.
 - **A judge that knows you.** A separate reviewer compares each milestone with screens you've liked and rejected, then fixes or flags what you'd turn down. You choose what it may do: fix then show, advise only, gatekeeper, or off.
 - **It keeps learning.** Every piece of feedback becomes a dated lesson, and every verdict you give teaches the judge.
