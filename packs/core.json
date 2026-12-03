@@ -1,0 +1,250 @@
+{
+ "about": "Screens new users rate during setup. Captured on their own machine at first run; the repo ships no images. Order is shuffled per user, balanced so likes and dislikes both get enough. 'look' tags are for balancing only and are never shown. Sites marked spare replace any that fail to load or show a bot check.",
+ "sites": [
+  {
+   "url": "https://stripe.com",
+   "type": "Business",
+   "look": [
+    "rich",
+    "light",
+    "colour"
+   ]
+  },
+  {
+   "url": "https://linear.app",
+   "type": "Tool",
+   "look": [
+    "dark",
+    "calm",
+    "minimal"
+   ]
+  },
+  {
+   "url": "https://www.apple.com",
+   "type": "Showpiece",
+   "look": [
+    "light",
+    "calm",
+    "photo"
+   ]
+  },
+  {
+   "url": "https://www.craigslist.org",
+   "type": "Tool",
+   "look": [
+    "plain",
+    "default-links",
+    "dense"
+   ]
+  },
+  {
+   "url": "https://www.berkshirehathaway.com",
+   "type": "Business",
+   "look": [
+    "plain",
+    "default-links",
+    "empty"
+   ]
+  },
+  {
+   "url": "https://news.ycombinator.com",
+   "type": "Tool",
+   "look": [
+    "plain",
+    "dense"
+   ]
+  },
+  {
+   "url": "https://www.arngren.net",
+   "type": "Business",
+   "look": [
+    "cluttered",
+    "loud"
+   ]
+  },
+  {
+   "url": "https://vercel.com",
+   "type": "Business",
+   "look": [
+    "dark",
+    "minimal"
+   ]
+  },
+  {
+   "url": "https://www.notion.com",
+   "type": "Business",
+   "look": [
+    "light",
+    "illustration"
+   ]
+  },
+  {
+   "url": "https://www.figma.com",
+   "type": "Business",
+   "look": [
+    "colour",
+    "bold"
+   ],
+   "spare": true
+  },
+  {
+   "url": "https://basecamp.com",
+   "type": "Business",
+   "look": [
+    "playful",
+    "colour",
+    "text-heavy"
+   ]
+  },
+  {
+   "url": "https://www.mcmaster.com",
+   "type": "Tool",
+   "look": [
+    "dense",
+    "utilitarian"
+   ]
+  },
+  {
+   "url": "https://www.gov.uk",
+   "type": "Guide",
+   "look": [
+    "plain",
+    "accessible",
+    "boxy"
+   ]
+  },
+  {
+   "url": "https://www.spacejam.com/1996/",
+   "type": "Interactive",
+   "look": [
+    "retro",
+    "loud"
+   ]
+  },
+  {
+   "url": "https://mailchimp.com",
+   "type": "Business",
+   "look": [
+    "bold",
+    "colour",
+    "illustration"
+   ]
+  },
+  {
+   "url": "https://www.duolingo.com",
+   "type": "Interactive",
+   "look": [
+    "cartoon",
+    "colour",
+    "playful"
+   ]
+  },
+  {
+   "url": "https://poolsuite.net",
+   "type": "Interactive",
+   "look": [
+    "retro",
+    "loud"
+   ]
+  },
+  {
+   "url": "https://teenage.engineering",
+   "type": "Showpiece",
+   "look": [
+    "minimal",
+    "product"
+   ]
+  },
+  {
+   "url": "https://rauno.me",
+   "type": "Showpiece",
+   "look": [
+    "minimal",
+    "calm"
+   ]
+  },
+  {
+   "url": "https://www.lusion.co",
+   "type": "Showpiece",
+   "look": [
+    "dark",
+    "3d",
+    "rich"
+   ]
+  },
+  {
+   "url": "https://www.framer.com",
+   "type": "Business",
+   "look": [
+    "dark",
+    "promo"
+   ],
+   "spare": true
+  },
+  {
+   "url": "https://www.cosmos.so",
+   "type": "Showpiece",
+   "look": [
+    "dark",
+    "gallery",
+    "photo"
+   ]
+  },
+  {
+   "url": "https://developer.mozilla.org",
+   "type": "Guide",
+   "look": [
+    "docs",
+    "dark",
+    "dense"
+   ],
+   "spare": true
+  },
+  {
+   "url": "https://tailwindcss.com",
+   "type": "Guide",
+   "look": [
+    "dark",
+    "docs",
+    "colour"
+   ]
+  },
+  {
+   "url": "https://www.bbc.co.uk/news",
+   "type": "Guide",
+   "look": [
+    "dense",
+    "news",
+    "boxy"
+   ]
+  },
+  {
+   "url": "https://www.raycast.com",
+   "type": "Tool",
+   "look": [
+    "dark",
+    "glow",
+    "promo"
+   ]
+  },
+  {
+   "url": "https://www.squarespace.com",
+   "type": "Business",
+   "look": [
+    "photo",
+    "bold",
+    "dark"
+   ]
+  },
+  {
+   "url": "https://www.ikea.com",
+   "type": "Business",
+   "look": [
+    "boxy",
+    "bright",
+    "retail"
+   ],
+   "spare": true
+  }
+ ]
+}

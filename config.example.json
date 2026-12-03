@@ -1,5 +1,5 @@
 {
-  "user": "your name, as TODO(<user>) markers and the judge brief use it",
+  "user": "your name, used when Claude leaves you something to fill in",
   "taste": {
     "core": "/path/to/notes/What I want from design.md",
     "types": "/path/to/notes/Design type - <Type>.md"
@@ -16,5 +16,13 @@
   "privateTerms": [
     "your name",
     "your notes folder"
+  ],
+  "judgeMode": "fix",
+  "rejectNames": [
+    "Plain: one flat colour behind everything, nothing lit or textured"
+  ],
+  "judgeRules": [],
+  "publicAllow": [
+    "your-github-name/design-memory"
   ]
 }

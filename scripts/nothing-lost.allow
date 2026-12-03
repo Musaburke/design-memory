@@ -1,0 +1,9 @@
+# Old line start => where its instruction lives now. Checked by nothing-lost.mjs.
+1. Read `config.json` in this skill's folder => SKILL.md step 0 (scripts/lib/where.mjs finds config; no config runs steps/setup.md)
+At each milestone, run `judge.md` as a fresh subagent => SKILL.md step 7 + judge.md "Write the brief" (judge-brief.mjs picks the 6 examples and adds notes and screens)
+Then follow its "After it answers" => SKILL.md step 7 points to judge.md, whose "After it answers" lists every step
+Why examples (2 Dec 2026 => docs/judge.md "Evidence" (rationale, not an instruction)
+`node scripts/pick-examples.mjs <site type> <the key screenshot>` => judge.md "Write the brief" (judge-brief.mjs calls it); the add command is kept word for word
+Brief to send (fill in the brackets => templates/judge-brief.md, filled by judge-brief.mjs
+[the 6 examples from pick-examples.mjs => {{EXAMPLES}} in templates/judge-brief.md
+This site's own notes (they win; never flag what they chose): [the => templates/judge-brief.md line kept; {{SITE_NOTES}} filled from --notes

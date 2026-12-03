@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>design-memory setup</title>
+<link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --bg: #24211f;
+    --bg-raise: #2d2a27;
+    --bg-sunk: #1d1b19;
+    --ink: #f2eee8;
+    --muted: #b3aca3;
+    --faint: #847d75;
+    --like: #9dbb98;
+    --like-ink: #1c241b;
+    --like-soft: #3a4538;
+    --nope: #c98f74;
+    --nope-ink: #2a1c15;
+    --nope-soft: #4a3a31;
+    --line: #3a3632;
+    --radius: 14px;
+    --step-small: 13px;
+    --step-body: 16px;
+    --step-lead: 19px;
+    --step-head: 28px;
+    --step-hero: 56px;
+    --ease: cubic-bezier(.22, .8, .24, 1);
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Inter, system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font: 400 var(--step-body)/1.5 var(--font);
+    -webkit-font-smoothing: antialiased;
+    min-width: 1100px;
+  }
+  /* soft paper grain so the ground isn't one flat colour */
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .09; z-index: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--like); outline-offset: 3px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .app { position: relative; z-index: 1; max-width: 1440px; margin: 0 auto; padding: 28px 48px 40px; min-height: 100%; display: flex; flex-direction: column; }
+
+  /* top bar */
+  .top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; letter-spacing: -.01em; }
+  .brand svg { width: 26px; height: 26px; }
+  .steps { display: flex; gap: 6px; font-size: var(--step-small); color: var(--faint); }
+  .steps span { padding: 6px 12px; border-radius: 999px; transition: background-color .3s var(--ease), color .3s var(--ease); }
+  .steps span.on { background: var(--bg-raise); color: var(--ink); }
+  .steps span.past { color: var(--muted); }
+
+  /* views */
+  .view { display: none; flex: 1; }
+  .view.on { display: flex; animation: rise .5s var(--ease) both; }
+  .view.center, .view.judge, .view.done { align-items: center; min-height: calc(100vh - 150px); }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+  /* ---------- rate ---------- */
+  .rate { gap: 40px; align-items: flex-start; justify-content: center; }
+  .stage { flex: 1; min-width: 0; max-width: calc((100vh - 452px) * 1.6); }
+  .stage-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 14px; }
+  .stage-head h1 { font-size: var(--step-head); font-weight: 600; letter-spacing: -.02em; line-height: 1.15; }
+  .count { color: var(--muted); font-size: var(--step-small); font-variant-numeric: tabular-nums; }
+  .frame {
+    position: relative; aspect-ratio: 16 / 10; border-radius: var(--radius); overflow: hidden;
+    background: var(--bg-sunk); isolation: isolate;
+  }
+  .frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; transition: opacity .35s var(--ease), transform .45s var(--ease); }
+  .frame img.leave-like { opacity: 0; transform: translateX(28px) rotate(.6deg); }
+  .frame img.leave-nope { opacity: 0; transform: translateX(-28px) rotate(-.6deg); }
+  .frame img.enter { opacity: 0; transform: translateY(14px) scale(.985); }
+  .frame .wait { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: var(--step-small); }
+  .frame .wait i { display: block; width: 44px; height: 3px; margin: 12px auto 0; border-radius: 3px; background: var(--line); overflow: hidden; position: relative; }
+  .frame .wait i::after { content: ""; position: absolute; inset: 0; width: 40%; background: var(--muted); border-radius: 3px; animation: slide 1.1s var(--ease) infinite; }
+  @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+
+  .controls { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; margin-top: 18px; }
+  .vote {
+    display: flex; align-items: center; justify-content: center; gap: 10px; height: 58px; border-radius: 999px;
+    background: var(--bg-raise); font-weight: 600; font-size: var(--step-lead);
+    transition: background-color .2s var(--ease), color .2s var(--ease), transform .15s var(--ease);
+  }
+  .vote kbd { font: 600 12px/1 var(--font); padding: 4px 7px; border-radius: 6px; background: rgba(255,255,255,.08); color: var(--muted); }
+  .vote.nope:hover { background: var(--nope-soft); }
+  .vote.like:hover { background: var(--like-soft); }
+  .vote.nope[aria-pressed="true"] { background: var(--nope); color: var(--nope-ink); }
+  .vote.like[aria-pressed="true"] { background: var(--like); color: var(--like-ink); }
+  .vote[aria-pressed="true"] kbd { background: rgba(0,0,0,.12); color: inherit; }
+  .vote:active { transform: scale(.97); }
+  .vote.skip { padding: 0 26px; font-size: var(--step-body); font-weight: 500; color: var(--muted); }
+  .vote.skip:hover { color: var(--ink); background: #35312d; }
+
+  .why { margin-top: 16px; min-height: 120px; }
+  .why-in { display: none; }
+  .why.on .why-in { display: block; animation: rise .35s var(--ease) both; }
+  .why p { color: var(--muted); font-size: var(--step-small); margin-bottom: 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 8px; padding: 9px 15px; border-radius: 999px; background: var(--bg-raise); font-size: 15px;
+    transition: background-color .2s var(--ease), color .2s var(--ease), transform .15s var(--ease);
+  }
+  .chip kbd { font: 600 11px/1 var(--font); color: var(--faint); }
+  .chip:hover { background: #38342f; }
+  .chip:active { transform: scale(.96); }
+  .why.like .chip[aria-pressed="true"] { background: var(--like); color: var(--like-ink); }
+  .why.nope .chip[aria-pressed="true"] { background: var(--nope); color: var(--nope-ink); }
+  .chip[aria-pressed="true"] kbd { color: inherit; opacity: .6; }
+  .why-row { display: flex; gap: 10px; margin-top: 12px; }
+  .note { flex: 1; height: 46px; border-radius: 999px; border: 0; padding: 0 20px; background: var(--bg-sunk); color: var(--ink); font: inherit; font-size: 15px; }
+  .note::placeholder { color: var(--faint); }
+  .next { height: 46px; padding: 0 22px; border-radius: 999px; background: var(--ink); color: var(--bg); font-weight: 600; transition: background-color .2s var(--ease), transform .15s var(--ease); }
+  .next:hover { background: #fff; }
+  .next:active { transform: scale(.97); }
+  .hint { color: var(--faint); font-size: var(--step-small); margin-top: 18px; }
+
+  /* the taste panel: the page's one moment */
+  .taste { width: 360px; flex: none; position: sticky; top: 28px; background: var(--bg-raise); border-radius: 20px; padding: 26px; }
+  .ring-row { display: flex; align-items: center; gap: 18px; margin-bottom: 22px; }
+  .ring { width: 76px; height: 76px; flex: none; }
+  .ring circle { fill: none; stroke-width: 7; }
+  .ring .track { stroke: var(--bg-sunk); }
+  .ring .fill { stroke: var(--like); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; transition: stroke-dashoffset .8s var(--ease); }
+  .ring text { fill: var(--ink); font: 600 17px var(--font); text-anchor: middle; dominant-baseline: central; }
+  .ring-row h2 { font-size: var(--step-lead); font-weight: 600; line-height: 1.25; letter-spacing: -.01em; }
+  .ring-row p { color: var(--muted); font-size: var(--step-small); margin-top: 4px; }
+  .pile { margin-top: 18px; }
+  .pile h3 { font-size: var(--step-small); font-weight: 600; color: var(--muted); margin-bottom: 10px; display: flex; justify-content: space-between; }
+  .pile h3 b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .pile ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; min-height: 34px; }
+  .pile li {
+    display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; font-size: 14px;
+    animation: pop .45s var(--ease) both;
+  }
+  .pile li em { font-style: normal; font-size: 12px; font-weight: 600; opacity: .7; font-variant-numeric: tabular-nums; }
+  .pile.like li { background: var(--like-soft); }
+  .pile.nope li { background: var(--nope-soft); }
+  .pile li.solid { background: var(--nope); color: var(--nope-ink); }
+  .pile .empty { color: var(--faint); font-size: 14px; padding: 6px 0; }
+  @keyframes pop { from { opacity: 0; transform: translateY(6px) scale(.9); } to { opacity: 1; transform: none; } }
+  .thumbs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 24px; }
+  .thumbs span { width: 8px; height: 8px; border-radius: 50%; background: var(--line); transition: background-color .3s var(--ease), transform .3s var(--ease); }
+  .thumbs span.like { background: var(--like); }
+  .thumbs span.dislike { background: var(--nope); }
+  .thumbs span.skip { background: var(--faint); }
+  .thumbs span.now { background: var(--ink); transform: scale(1.35); }
+  .ready { margin-top: 24px; display: none; }
+  .ready.on { display: block; animation: rise .5s var(--ease) both; }
+  .btn {
+    display: flex; width: 100%; align-items: center; justify-content: center; height: 52px; border-radius: 999px; font-weight: 600;
+    background: var(--like); color: var(--like-ink); transition: background-color .2s var(--ease), transform .15s var(--ease);
+  }
+  .btn:hover { background: #b0cbab; }
+  .btn:active { transform: scale(.98); }
+  .btn-quiet { margin-top: 8px; background: transparent; color: var(--ink); }
+  .btn-quiet:hover { background: #38342f; }
+  .add { margin-top: 18px; display: none; }
+  .add.on { display: block; }
+  .add p { font-size: var(--step-small); color: var(--muted); margin-bottom: 8px; }
+  .add form { display: flex; gap: 8px; }
+  .add input { flex: 1; min-width: 0; }
+  .err { color: var(--nope); font-size: var(--step-small); margin-top: 8px; min-height: 1em; }
+
+  /* ---------- thinking ---------- */
+  .center { flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .center h1 { font-size: var(--step-head); font-weight: 600; letter-spacing: -.02em; }
+  .center .sub { color: var(--muted); margin-top: 8px; max-width: 46ch; }
+  .bar { width: 240px; height: 4px; border-radius: 4px; background: var(--bg-raise); margin: 22px auto 0; overflow: hidden; position: relative; }
+  .bar::after { content: ""; position: absolute; inset: 0; width: 35%; border-radius: 4px; background: var(--like); animation: slide 1.6s var(--ease) infinite; }
+  .sorting { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; margin-top: 36px; width: min(1200px, 100%); }
+  .sorting h3 { font-size: var(--step-small); font-weight: 600; color: var(--muted); margin-bottom: 12px; text-align: left; }
+  .sorting .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .sorting img, .liked img { width: 100%; aspect-ratio: 16/10; object-fit: cover; object-position: top; border-radius: 6px; display: block; animation: pop .6s var(--ease) both; }
+  .liked { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 28px; }
+  .tasks { list-style: none; padding: 0; margin-top: 32px; display: grid; gap: 10px; text-align: left; }
+  .tasks li { display: flex; align-items: center; gap: 12px; color: var(--muted); }
+  .tasks li::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
+  .tasks li.on { color: var(--ink); }
+  .tasks li.on::before { background: var(--like); animation: breathe 1.4s ease-in-out infinite; }
+  .tasks li.done::before { background: var(--like); }
+  @keyframes breathe { 50% { transform: scale(.6); opacity: .6; } }
+
+  /* ---------- judge ---------- */
+  .judge { gap: 64px; }
+  .score-side { width: 500px; flex: none; }
+  .big { font-size: 120px; font-weight: 600; letter-spacing: -.05em; line-height: .9; font-variant-numeric: tabular-nums; }
+  .big small { font-size: 48px; color: var(--faint); letter-spacing: -.02em; }
+  .score-side h1 { font-size: var(--step-head); font-weight: 600; letter-spacing: -.02em; margin-top: 18px; line-height: 1.2; }
+  .score-side p { color: var(--muted); margin-top: 10px; }
+  .guesses { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 26px; }
+  .guess { position: relative; aspect-ratio: 16/10; border-radius: 8px; overflow: hidden; background: var(--bg-sunk); }
+  .guess img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+  .guess span { position: absolute; left: 6px; bottom: 6px; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .guess span.ok { background: var(--like); color: var(--like-ink); }
+  .guess span.miss { background: var(--nope); color: var(--nope-ink); }
+  .modes { flex: 1; }
+  .modes h2 { font-size: var(--step-lead); font-weight: 600; margin-bottom: 6px; }
+  .modes > p { color: var(--muted); margin-bottom: 18px; }
+  .mode {
+    display: flex; gap: 16px; align-items: flex-start; width: 100%; text-align: left; padding: 18px 20px; border-radius: var(--radius); background: var(--bg-raise); margin-bottom: 10px;
+    transition: background-color .2s var(--ease), transform .15s var(--ease);
+  }
+  .mode:hover { background: #35312d; }
+  .mode:active { transform: scale(.99); }
+  .mode .dot { width: 20px; height: 20px; flex: none; border-radius: 50%; margin-top: 2px; box-shadow: inset 0 0 0 2px var(--faint); transition: box-shadow .2s var(--ease); }
+  .mode[aria-checked="true"] { background: var(--like-soft); }
+  .mode[aria-checked="true"] .dot { box-shadow: inset 0 0 0 6px var(--like); }
+  .mode b { display: block; font-weight: 600; }
+  .mode span.d { color: var(--muted); font-size: 15px; }
+  .mode .tag { display: inline-block; margin-left: 8px; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: var(--like); color: var(--like-ink); vertical-align: 2px; }
+  .modes .btn { margin-top: 18px; width: auto; padding: 0 34px; display: inline-flex; }
+
+  /* ---------- done ---------- */
+  .done { gap: 48px; }
+  .done-main { flex: 1; }
+  .done-main h1 { font-size: var(--step-hero); font-weight: 600; letter-spacing: -.035em; line-height: 1; }
+  .lines { list-style: none; padding: 0; margin-top: 22px; display: grid; gap: 8px; font-size: var(--step-lead); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 30px; }
+  .two .pile { background: var(--bg-raise); border-radius: var(--radius); padding: 18px 20px; margin: 0; }
+  .side { width: 420px; flex: none; display: grid; gap: 14px; }
+  .card { background: var(--bg-raise); border-radius: 20px; padding: 24px; }
+  .card h2 { font-size: var(--step-lead); font-weight: 600; margin-bottom: 6px; }
+  .card p { color: var(--muted); font-size: 15px; }
+  .card ul { list-style: none; padding: 0; margin: 12px 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .card li { font-size: 14px; padding: 5px 11px; border-radius: 999px; background: var(--bg-sunk); }
+  .card li.style { background: var(--nope-soft); }
+  .card code { display: block; margin: 12px 0 16px; padding: 12px 14px; border-radius: 10px; background: var(--bg-sunk); color: var(--muted); font: 13px/1.5 ui-monospace, "SF Mono", Menlo, monospace; }
+  .row { display: flex; gap: 8px; }
+  .row .btn { flex: 1; }
+  .row .btn-quiet { margin: 0; }
+  .card input { width: 100%; margin-top: 12px; }
+  .finish-row { display: flex; align-items: flex-end; gap: 12px; margin-top: 30px; }
+  .name-field { flex: 1; }
+  .name-field label { display: block; font-weight: 600; margin-bottom: 10px; }
+  .name-field label span { display: block; font-weight: 400; color: var(--muted); font-size: 15px; }
+  .name-field input { width: 100%; height: 52px; }
+  .finish { width: auto; padding: 0 34px; flex: none; }
+  .bye { margin-top: 30px; }
+  .bye { font-size: var(--step-lead); color: var(--muted); }
+
+
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body>
+<noscript><p style="padding:40px">Setup needs JavaScript to save your ratings. Turn it on and reload.</p></noscript>
+<div class="app" id="app">
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="6" width="17" height="20" rx="4" fill="#c98f74"/><rect x="12" y="6" width="17" height="20" rx="4" fill="#9dbb98"/><rect x="12" y="6" width="8" height="20" fill="#d9cdb8"/></svg>
+      design-memory
+    </div>
+    <nav class="steps" aria-label="Setup steps"><span data-step="rate">Rate</span><span data-step="judge">Your judge</span><span data-step="done">Done</span></nav>
+  </header>
+
+  <!-- rate -->
+  <section class="view rate" id="v-rate" aria-labelledby="rate-h">
+    <div class="stage">
+      <div class="stage-head">
+        <h1 id="rate-h">Would you want your site to look like this?</h1>
+        <span class="count" id="count"></span>
+      </div>
+      <div class="frame" id="frame">
+        <div class="wait" id="wait"><div>Loading screens<i></i></div></div>
+      </div>
+      <div class="controls">
+        <button class="vote nope" id="b-nope" aria-pressed="false">Not for me <kbd>D</kbd></button>
+        <button class="vote skip" id="b-skip">Skip <kbd>S</kbd></button>
+        <button class="vote like" id="b-like" aria-pressed="false">Like <kbd>L</kbd></button>
+      </div>
+      <div class="why" id="why">
+        <div class="why-in">
+          <p id="why-q">What makes it? Tap any that fit, or skip straight on.</p>
+          <div class="chips" id="chips"></div>
+          <div class="why-row">
+            <label class="sr" for="note">Anything else, in your words</label>
+            <input class="note" id="note" placeholder="Anything else, in your words (optional)" maxlength="300" autocomplete="off">
+            <button class="next" id="b-next">Next <span aria-hidden="true">&rarr;</span></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <aside class="taste" aria-labelledby="taste-h">
+      <div class="ring-row">
+        <svg class="ring" viewBox="0 0 80 80" aria-hidden="true"><circle class="track" cx="40" cy="40" r="34"/><circle class="fill" id="ring" cx="40" cy="40" r="34" stroke-dasharray="213.6" stroke-dashoffset="213.6"/><text x="40" y="41" id="ring-t">0%</text></svg>
+        <div><h2 id="taste-h">Your taste is forming</h2><p id="need">Rate a few screens to start.</p></div>
+      </div>
+      <div class="pile like"><h3>You like <b id="n-like">0</b></h3><ul id="p-like"><li class="empty">Nothing yet</li></ul></div>
+      <div class="pile nope"><h3>You reject <b id="n-nope">0</b></h3><ul id="p-nope"><li class="empty">Nothing yet</li></ul></div>
+      <div class="thumbs" id="thumbs" aria-hidden="true"></div>
+      <div class="ready" id="ready">
+        <button class="btn" id="b-finish">Meet your judge</button>
+        <button class="btn btn-quiet" id="b-more">Keep sharpening</button>
+      </div>
+      <div class="add" id="add">
+        <p>Got a site you love or can't stand? Add it and rate it too.</p>
+        <form id="add-form"><label class="sr" for="add-url">Site address</label><input class="note" id="add-url" placeholder="https://..." inputmode="url" autocomplete="off"><button class="next" type="submit">Add</button></form>
+        <div class="err" id="add-err" role="status"></div>
+      </div>
+      <div class="err" id="rate-err" role="status"></div>
+      <p class="hint" id="hint">Judge the look, not the company. Keys: L like, D not for me, S skip, 1-8 reasons, Enter next.</p>
+    </aside>
+  </section>
+
+  <!-- thinking -->
+  <section class="view center" id="v-thinking" aria-labelledby="think-h">
+    <h1 id="think-h">Learning your taste</h1>
+    <div class="bar" aria-hidden="true"></div>
+    <p class="sub">About a minute. Claude reads only your reasons, then your judge is tested on six screens you rated but it never saw.</p>
+    <div class="sorting" aria-hidden="true"><div class="like-col"><h3>You like</h3><div class="grid" id="sort-like"></div></div><div class="nope-col"><h3>You reject</h3><div class="grid" id="sort-nope"></div></div></div>
+    <ul class="tasks" id="tasks"><li data-t="0">Naming what you like and reject</li><li data-t="1">Testing your judge on 6 hidden screens</li><li data-t="2">Writing your taste note</li></ul>
+  </section>
+
+  <!-- judge -->
+  <section class="view judge" id="v-judge" aria-labelledby="judge-h">
+    <div class="score-side">
+      <div class="big" id="score">0<small> / 6</small></div>
+      <h1 id="judge-h">Your judge got it right</h1>
+      <p id="score-say"></p>
+      <div class="guesses" id="guesses"></div>
+    </div>
+    <div class="modes">
+      <h2>What may your judge do?</h2>
+      <p>It checks Claude's design work before you see it. You can change this any time by telling Claude, e.g. "judge: advise".</p>
+      <div role="radiogroup" aria-label="Judge mode" id="modes"></div>
+      <button class="btn" id="b-mode">Continue</button>
+    </div>
+  </section>
+
+  <!-- done -->
+  <section class="view done" id="v-done" aria-labelledby="done-h">
+    <div class="done-main">
+      <h1 id="done-h">This is your taste.</h1>
+      <ul class="lines" id="lines"></ul>
+      <div class="liked" id="liked" aria-label="Screens you liked"></div>
+      <div class="two">
+        <div class="pile like"><h3>You like</h3><ul id="d-like"></ul></div>
+        <div class="pile nope"><h3>You reject</h3><ul id="d-nope"></ul></div>
+      </div>
+      <div class="finish-row">
+        <div class="name-field">
+          <label for="name">What should Claude call you? <span>Optional. Claude uses it when it leaves you something to fill in.</span></label>
+          <input class="note" id="name" maxlength="40" autocomplete="given-name" placeholder="Your name">
+        </div>
+        <button class="btn finish" id="b-close">Finish setup</button>
+      </div>
+      <p class="bye" id="bye" hidden>All set. You can close this tab; Claude carries on with your task.</p>
+    </div>
+    <div class="side">
+      <div class="card" id="clash" hidden>
+        <h2>Let design-memory lead?</h2>
+        <p>You have other design skills that set a style. Two at once give mixed results. These stay installed; polish skills keep helping.</p>
+        <ul id="clash-list"></ul>
+        <p>Yes adds this one line to your <b>~/.claude/CLAUDE.md</b>:</p>
+        <code id="route-line"></code>
+        <div class="row"><button class="btn" id="b-route-yes">Yes, add it</button><button class="btn btn-quiet" id="b-route-no">Leave as is</button></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const TOKEN = '%%TOKEN%%';
+const LIKE = ['Bold type', 'Calm', 'Rich colour', 'Great imagery', 'Clean layout', 'Depth and texture', 'Playful', 'Feels premium'];
+const NOPE = ['Plain', 'Empty', 'Cluttered', 'Boxy', 'Loud colours', 'Dated', 'Hard to read', 'Generic'];
+const MODES = [
+  { id: 'fix', name: 'Fix, then show me', d: 'Fixes what it catches, shows you a before and after. You can undo any fix.' },
+  { id: 'advise', name: 'Advise only', d: 'Tells you what it thinks. Changes nothing.' },
+  { id: 'gate', name: 'Gatekeeper', d: "Like fix, but work it still rejects isn't shown. You get the reasons instead." },
+  { id: 'off', name: 'Off', d: 'No judge. Claude still runs its own quality checks.' },
+];
+const $ = (s) => document.querySelector(s);
+const api = async (path, body) => {
+  const r = await fetch(path + (path.includes('?') ? '&' : '?') + 't=' + TOKEN, body ? { method: 'POST', headers: { 'content-type': 'application/json', 'x-token': TOKEN }, body: JSON.stringify(body) } : { headers: { 'x-token': TOKEN } });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'Something went wrong');
+  return j;
+};
+
+let S = null, idx = 0, pending = null, chosen = new Set(), modeChoice = null, extraOpen = false;
+
+function show(view) {
+  for (const v of ['rate', 'thinking', 'judge', 'done']) $('#v-' + v).classList.toggle('on', v === view);
+  const order = ['rate', 'judge', 'done'];
+  const at = order.indexOf(view === 'thinking' ? 'rate' : view);
+  document.querySelectorAll('.steps span').forEach((s, i) => { s.classList.toggle('on', i === at); s.classList.toggle('past', i < at); });
+  if (view === 'judge' || view === 'done') $('#v-' + view).querySelector('button, input')?.focus({ preventScroll: true });
+}
+
+const ready = () => S.screens.filter((s) => s.status === 'ready');
+function current() {
+  const list = ready();
+  // first unrated ready screen at or after idx
+  for (let i = 0; i < list.length; i++) { const s = list[(idx + i) % list.length]; if (!S.ratings[s.id]) return s; }
+  return null;
+}
+
+function renderFrame() {
+  const s = current();
+  const frame = $('#frame');
+  const old = frame.querySelector('img');
+  $('#wait').hidden = !!s;
+  const unrated = S.screens.filter((x) => !S.ratings[x.id]);
+  const loading = S.screens.some((x) => x.status === 'loading');
+  $('#wait').firstElementChild.firstChild.nodeValue = s ? '' : loading ? 'Loading screens' : (S.readiness.ready ? 'That was the last one.' : 'No screens left.');
+  $('#wait').querySelector('i').hidden = !loading;
+  const done = Object.keys(S.ratings).length;
+  $('#count').textContent = `${Math.min(done + 1, S.screens.length)} of ${S.screens.length}`;
+  if (!s) { if (old) old.remove(); return; }
+  if (old && old.dataset.id === s.id) return;
+  const img = new Image();
+  img.alt = s.own ? `Screenshot of ${s.host}` : 'Screenshot of a website home page';
+  img.dataset.id = s.id;
+  img.className = 'enter';
+  img.src = `/shots/${s.id}.jpg?t=${TOKEN}`;
+  img.decode().catch(() => {}).then(() => {
+    frame.insertBefore(img, frame.firstChild);
+    requestAnimationFrame(() => requestAnimationFrame(() => img.classList.remove('enter')));
+  });
+  if (old && !old.className.includes('leave')) old.remove();
+}
+
+function renderTaste() {
+  const r = S.readiness;
+  const pct = Math.round(r.progress * 100);
+  $('#ring').style.strokeDashoffset = String(213.6 * (1 - r.progress));
+  $('#ring-t').textContent = pct + '%';
+  $('#taste-h').textContent = r.ready ? 'Your taste is clear' : 'Your taste is forming';
+  const need = [];
+  if (r.need.likes) need.push(`${r.need.likes} more you like`);
+  if (r.need.dislikes) need.push(`${r.need.dislikes} more you don't`);
+  if (r.need.reasons) need.push(`${r.need.reasons} more reason${r.need.reasons > 1 ? 's' : ''} you reject on 2+ screens`);
+  $('#need').textContent = r.ready ? 'Enough to build and judge the way you would.' : 'Needs ' + need.join(', ') + '.';
+  // piles
+  const tally = (v) => { const t = {}; for (const x of Object.values(S.ratings)) if (x.verdict === v) for (const c of x.reasons) t[c] = (t[c] || 0) + 1; return Object.entries(t).sort((a, b) => b[1] - a[1]); };
+  const like = tally('like'), nope = tally('dislike');
+  $('#n-like').textContent = r.likes; $('#n-nope').textContent = r.dislikes;
+  fillPile($('#p-like'), like, []);
+  fillPile($('#p-nope'), nope, r.backed);
+  // thumbs strip
+  const th = $('#thumbs');
+  th.innerHTML = '';
+  const cur = current();
+  for (const s of S.screens) { const sp = document.createElement('span'); const v = S.ratings[s.id]?.verdict; if (v) sp.className = v; if (cur && s.id === cur.id) sp.classList.add('now'); th.appendChild(sp); }
+  $('#ready').classList.toggle('on', r.ready);
+  $('#add').classList.toggle('on', extraOpen);
+  $('#rate-err').textContent = S.error || '';
+}
+function fillPile(ul, items, solid) {
+  const prev = new Map([...ul.querySelectorAll('li[data-k]')].map((li) => [li.dataset.k, li]));
+  if (!items.length) { ul.innerHTML = '<li class="empty">Nothing yet</li>'; return; }
+  ul.querySelector('.empty')?.remove();
+  for (const [k, n] of items) {
+    let li = prev.get(k);
+    if (!li) { li = document.createElement('li'); li.dataset.k = k; li.innerHTML = `${k} <em></em>`; }
+    li.querySelector('em').textContent = n;
+    li.classList.toggle('solid', solid.includes(k));
+    li.title = solid.includes(k) ? 'Counted: picked on 2 or more screens' : '';
+    ul.appendChild(li);
+    prev.delete(k);
+  }
+  prev.forEach((li) => li.remove());
+}
+
+function openWhy(verdict) {
+  pending = verdict; chosen = new Set();
+  const why = $('#why');
+  why.className = 'why on ' + (verdict === 'like' ? 'like' : 'nope');
+  $('#why-q').textContent = verdict === 'like' ? 'What do you like about it? Tap any that fit, or go straight on.' : "What puts you off? Tap any that fit. This teaches your judge the most.";
+  const list = verdict === 'like' ? LIKE : NOPE;
+  $('#chips').innerHTML = list.map((c, i) => `<button class="chip" aria-pressed="false" data-c="${c}">${c} <kbd>${i + 1}</kbd></button>`).join('');
+  $('#note').value = '';
+  $('#b-like').setAttribute('aria-pressed', verdict === 'like');
+  $('#b-nope').setAttribute('aria-pressed', verdict === 'dislike');
+}
+function closeWhy() {
+  pending = null; $('#why').className = 'why';
+  $('#b-like').setAttribute('aria-pressed', 'false'); $('#b-nope').setAttribute('aria-pressed', 'false');
+}
+async function commit(verdict) {
+  const s = current(); if (!s) return;
+  const img = $('#frame img');
+  if (img) { img.classList.add(verdict === 'like' ? 'leave-like' : verdict === 'dislike' ? 'leave-nope' : 'enter'); setTimeout(() => img.remove(), 400); }
+  const body = { id: s.id, verdict, reasons: [...chosen], note: $('#note').value.trim() };
+  closeWhy();
+  S.ratings[s.id] = { verdict, reasons: body.reasons, note: body.note }; // optimistic
+  idx = (ready().findIndex((x) => x.id === s.id) + 1) % Math.max(1, ready().length);
+  renderFrame();
+  try { S = await api('/api/rate', body); } catch (e) { $('#rate-err').textContent = e.message; }
+  renderTaste();
+}
+function toggleChip(btn) { if (!btn) return; const c = btn.dataset.c; chosen.has(c) ? chosen.delete(c) : chosen.add(c); btn.setAttribute('aria-pressed', chosen.has(c)); }
+
+$('#b-like').onclick = () => openWhy('like');
+$('#b-nope').onclick = () => openWhy('dislike');
+$('#b-skip').onclick = () => commit('skip');
+$('#b-next').onclick = () => pending && commit(pending);
+$('#chips').onclick = (e) => toggleChip(e.target.closest('.chip'));
+$('#b-finish').onclick = async () => { try { S = await api('/api/finish', {}); render(); } catch (e) { $('#rate-err').textContent = e.message; } };
+$('#b-more').onclick = async () => { extraOpen = true; S = await api('/api/more', {}); render(); $('#add-url').focus(); };
+$('#add-form').onsubmit = async (e) => {
+  e.preventDefault(); $('#add-err').textContent = '';
+  try { S = await api('/api/add-url', { url: $('#add-url').value }); $('#add-url').value = ''; $('#add-err').textContent = 'Added. It appears in the queue once it loads.'; render(); }
+  catch (err) { $('#add-err').textContent = err.message; }
+};
+document.addEventListener('keydown', (e) => {
+  if (!$('#v-rate').classList.contains('on') || e.metaKey || e.ctrlKey || e.altKey) return;
+  const typing = e.target.matches('input');
+  if (e.key === 'Enter' && pending && !e.target.closest('#add-form')) { e.preventDefault(); commit(pending); return; }
+  if (typing) return;
+  const k = e.key.toLowerCase();
+  if (k === 'l') openWhy('like');
+  else if (k === 'd') openWhy('dislike');
+  else if (k === 's') commit('skip');
+  else if (pending && /^[1-8]$/.test(k)) toggleChip($('#chips').children[Number(k) - 1]);
+  else if (k === 'escape') closeWhy();
+});
+
+function renderJudge() {
+  const t = S.judgeTest;
+  $('#score').innerHTML = `${t.score}<small> / ${t.of}</small>`;
+  $('#judge-h').textContent = t.score >= 5 ? 'Your judge already reads you' : t.score === 4 ? 'Your judge is getting there' : 'Your judge needs more to go on';
+  $('#score-say').textContent = t.score >= 5
+    ? `It guessed ${t.score} of ${t.of} screens you rated but it never saw. Safe to let it fix things.`
+    : t.score === 4 ? 'Good start. Rating about 10 more screens usually sharpens it. Until then, advice only is the safer pick.'
+    : 'It struggled to predict you, often because likes and dislikes shared reasons. Advice only for now; it learns from every verdict you give.';
+  $('#guesses').innerHTML = t.rows.map((r) => `<div class="guess"><img src="/shots/${r.id}.jpg?t=${TOKEN}" alt="A screen you ${r.truth === 'accept' ? 'liked' : 'rejected'}; the judge said ${r.guess}"><span class="${r.guess === r.truth ? 'ok' : 'miss'}">${r.guess === r.truth ? 'Right' : r.guess === 'unsure' ? 'Unsure' : 'Missed'}</span></div>`).join('');
+  modeChoice = modeChoice || S.judgeMode;
+  $('#modes').innerHTML = MODES.map((m) => `<button class="mode" role="radio" aria-checked="${m.id === modeChoice}" data-m="${m.id}"><span class="dot"></span><span><b>${m.name}${m.id === t.suggested ? '<span class="tag">Suggested</span>' : ''}</b><span class="d">${m.d}</span></span></button>`).join('');
+}
+$('#modes').onclick = (e) => { const b = e.target.closest('.mode'); if (!b) return; modeChoice = b.dataset.m; renderJudge(); };
+$('#b-mode').onclick = async () => { S = await api('/api/mode', { mode: modeChoice }); S = await api('/api/to-done', {}); render(); };
+
+function renderDone() {
+  const s = S.summary || {};
+  $('#lines').innerHTML = (s.summary || []).map((l) => `<li></li>`).join('');
+  [...$('#lines').children].forEach((li, i) => (li.textContent = s.summary[i]));
+  const list = (ul, items) => { ul.innerHTML = ''; for (const t of items || []) { const li = document.createElement('li'); li.textContent = t.split(':')[0]; li.title = t; ul.appendChild(li); } };
+  list($('#d-like'), s.likes); list($('#d-nope'), s.rejectNames);
+  if (!$('#liked').children.length) Object.entries(S.ratings).filter(([, r]) => r.verdict === 'like').slice(0, 5).forEach(([id], i) => { const im = new Image(); im.src = `/shots/${id}.jpg?t=${TOKEN}`; im.alt = 'A screen you liked'; im.style.animationDelay = i * 80 + 'ms'; $('#liked').appendChild(im); });
+  const style = (S.clashes || []).filter((c) => c.kind === 'style');
+  $('#clash').hidden = !style.length || S.routed || S.clashAnswer;
+  $('#clash-list').innerHTML = '';
+  for (const c of S.clashes || []) { const li = document.createElement('li'); li.textContent = c.name + (c.kind === 'helper' ? ' (polish, stays)' : ''); if (c.kind === 'style') li.className = 'style'; $('#clash-list').appendChild(li); }
+  $('#route-line').textContent = S.routeLine;
+  if (document.activeElement !== $('#name')) $('#name').value = S.name || '';
+}
+$('#b-route-yes').onclick = async () => { S = await api('/api/route', { yes: true }); renderDone(); };
+$('#b-route-no').onclick = async () => { S = await api('/api/route', { yes: false }); renderDone(); };
+$('#name').onchange = async () => { S = await api('/api/name', { name: $('#name').value }); };
+$('#b-close').onclick = async () => {
+  if ($('#name').value !== (S.name || '')) await api('/api/name', { name: $('#name').value });
+  await api('/api/close', {});
+  $('.finish-row').hidden = true; $('#bye').hidden = false; clearInterval(timer);
+};
+
+let thinkStep = 0;
+function render() {
+  if (!S) return;
+  if (S.phase === 'rate') { show('rate'); renderFrame(); renderTaste(); }
+  else if (S.phase === 'thinking') {
+    show('thinking');
+    const t = S.summary ? 1 : 0;
+    document.querySelectorAll('#tasks li').forEach((li, i) => { li.classList.toggle('done', i < t); li.classList.toggle('on', i === t); });
+    if (!$('#sort-like').children.length) {
+      let n = 0;
+      for (const [id, r] of Object.entries(S.ratings)) {
+        if (r.verdict === 'skip') continue;
+        const im = new Image(); im.src = `/shots/${id}.jpg?t=${TOKEN}`; im.alt = ''; im.style.animationDelay = (n++ * 70) + 'ms';
+        $(r.verdict === 'like' ? '#sort-like' : '#sort-nope').appendChild(im);
+      }
+    }
+  }
+  else if (S.phase === 'judge') { show('judge'); renderJudge(); }
+  else if (S.phase === 'done') { show(S.mode === 'full' ? 'done' : 'done'); renderDone(); }
+}
+async function poll() { try { const n = await api('/api/state'); const changed = JSON.stringify([n.phase, n.screens.map((s) => s.status), n.summary, n.judgeTest, n.error]) !== JSON.stringify(S && [S.phase, S.screens.map((s) => s.status), S.summary, S.judgeTest, S.error]); if (changed || !S) { S = n; render(); } } catch {} }
+const timer = setInterval(poll, 1500);
+poll();
+</script>
+</body>
+</html>

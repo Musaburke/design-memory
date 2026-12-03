@@ -4,9 +4,13 @@
   "type": "module",
   "description": "A design skill for coding agents that builds from your references and remembers your taste.",
   "scripts": {
-    "setup": "playwright-core install webkit"
+    "setup": "node scripts/setup.mjs",
+    "rate": "node scripts/setup.mjs --more",
+    "check": "node scripts/privacy-check.mjs && node scripts/nothing-lost.mjs"
   },
   "dependencies": {
     "playwright-core": "1.64.1"
-  }
+  },
+  "version": "0.1.0",
+  "license": "MIT"
 }

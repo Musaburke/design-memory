@@ -9,6 +9,7 @@
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
+import { dataDir } from './lib/config.mjs';
 
 const args = process.argv.slice(2);
 const projects = join(homedir(), '.claude', 'projects');
@@ -18,7 +19,7 @@ if (!existsSync(folder)) { console.error(`No Claude Code logs for ${process.cwd(
 const logs = readdirSync(folder).filter((f) => f.endsWith('.jsonl')).map((f) => join(folder, f));
 const session = logs.sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)[0];
 const id = session.replace(/^.*\//, '').replace('.jsonl', '');
-const marksFile = join(homedir(), '.claude', 'design-memory', 'usage-marks.json');
+const marksFile = join(dataDir, 'usage-marks.json');
 const marks = existsSync(marksFile) ? JSON.parse(readFileSync(marksFile, 'utf8')) : {};
 const since = args.includes('--all') ? '' : (marks[id] ?? '');
 
@@ -60,6 +61,6 @@ console.log(`Subagents (the judge) were ${share}% of output.`);
 
 if (!args.includes('--peek') && !args.includes('--all')) {
   marks[id] = new Date().toISOString();
-  mkdirSync(join(homedir(), '.claude', 'design-memory'), { recursive: true });
+  mkdirSync(dataDir, { recursive: true });
   writeFileSync(marksFile, JSON.stringify(marks, null, 2));
 }
