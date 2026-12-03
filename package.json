@@ -6,11 +6,16 @@
   "scripts": {
     "setup": "node scripts/setup.mjs",
     "rate": "node scripts/setup.mjs --more",
-    "check": "node scripts/privacy-check.mjs && node scripts/nothing-lost.mjs"
+    "check": "node scripts/privacy-check.mjs && node scripts/nothing-lost.mjs",
+    "build:glass": "node scripts/build-glass.mjs"
   },
   "dependencies": {
     "playwright-core": "1.64.1"
   },
   "version": "0.1.0",
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "esbuild": "^0.25.12",
+    "three": "^0.186.1"
+  }
 }
