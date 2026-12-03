@@ -1,6 +1,6 @@
 {
   "name": "design-memory",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A design skill that learns your taste: a 3-minute rating setup, builds from your references, and a judge trained on your own calls that stops work you'd reject.",
   "author": { "name": "Musaburke" },
   "repository": "https://github.com/Musaburke/design-memory",

@@ -10,7 +10,7 @@ Read this when `scripts/lib/where.mjs` prints `none`, or when the user asks to s
 
 What it does, for when the user asks:
 - Captures about 24 website screens on this machine. The user sees the images and never has to visit the sites.
-- Rating: Like, Not for me or Skip, with optional reason chips and a note. Ready means 6 likes, 6 dislikes and 3 reject reasons each picked on 2+ screens. Then they can finish or keep sharpening (spares and their own URLs).
+- Rating: Like, Dislike or Skip (Back to change one), with optional reason chips and a note. Ready means 6 likes, 6 dislikes and 3 reject reasons each picked on 2+ screens. Then they can finish or keep sharpening (spares and their own URLs).
 - One headless Claude run reads only their words and names their taste (`rejectNames` in config, a core taste note). A second runs the day-one judge test: 6 held-back screens, one batched run. The score preselects a judge mode; the user picks.
 - It lists other design skills. If the user agrees, it adds one routing line to `~/.claude/CLAUDE.md`. It never uninstalls anything.
 - First build of a new site type: offer "rate 6 screens of this type (1 min) or use your core taste". Core taste is the default. Run `--type` only if they pick it.

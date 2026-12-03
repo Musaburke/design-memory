@@ -12,7 +12,7 @@ The build: {{BUILD}}
 
 Open every image listed (examples and build) with the Read tool, one call per path. Not one may be skipped. Open nothing else.
 
-How to decide: compare the build with the examples. Which ones does it most resemble in the things their notes care about? If it shares what made them reject an example, reject. If it is closer to the liked ones, accept, even with a small flaw they accepted in a liked example. Say unsure only if it truly sits between. Judge the screen for what it is for. Also reject a visible draft leftover (a TODO, placeholder text, a dev switch), a broken layout, or motion whose in-between frames look odd.
+How to decide: compare the build with the examples. Which ones does it most resemble in the things their notes care about? If it shares what made them reject an example, reject. If it is closer to the liked ones, accept, even with a small flaw they accepted in a liked example. Say unsure only if it truly sits between. Judge the screen for what it is for. A `TODO(...)` note is an honest gap: the builder leaves one instead of inventing a fact the user hasn't given. Judge the design around it and never reject for it. Do reject other draft leftovers (lorem ipsum, a dev switch, debug text), a broken layout, or motion whose in-between frames look odd.
 {{EXTRA_RULES}}
 Answer in at most 6 lines:
 OPENED: every image you opened, and how many were listed ("1-10 of 10")
