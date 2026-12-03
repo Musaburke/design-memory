@@ -16,6 +16,7 @@ Usage and quality are joint top priorities. When two ways give the same quality,
    - The one site type for this build: `layers/types/<type>.md` plus the user's note for that type (`config.taste.types`, `<Type>` filled in). Never load another type.
    - This site's `design-notes.md` at the repo root, if it exists. Never read another site's notes.
    - `config.lessons` (technical lessons) only for the sections that match this build.
+   - `config.judgeLessons`: read its "How they decide" section before offering picks; the judge no longer reads it; it learns from `config.judgeBank` (the user's labelled screens).
 3. A repo's own design rules (its CLAUDE.md or AGENTS.md) are this site's layer and win over core.
 
 Small tweaks (a typo, a colour, one line) skip this skill.
@@ -27,6 +28,7 @@ Product first: whose site it is (the user's own, a client's, or meant to look pr
 Then design: site type, level (dramatic / clean and professional / simple but never boring), reference, light or dark, motion, how much the phone matters, stack.
 Skip anything the notes already answer. Roughly 6-12 questions for a new site, 0-2 for a change.
 Stop when the remaining answers would not change what gets built. Write the answers to `design-notes.md`.
+Also keep an **Agreed** list there: every condition the user set, quoted in their own words ("not the rope, the texture of it", "top quality, no slop"), and every amount word turned into a concrete dose ("a little purple" = violet in rims, logo and links; no background field). Add to it whenever they set a new one. The build, the match check and the judge all read it.
 
 ## 2. Stack
 
@@ -51,6 +53,7 @@ Build it inside the real project with the real stack, tokens and components. An 
 - A change to an existing look: one take, no switch.
 - Quality over ambition: if an idea can't look top quality without heavy usage, say so before building, give a cheaper idea that can look great, and let the user choose. A big idea done badly loses to a smaller one done well.
 - 3D or visual centrepiece: realistic from the first sample. Prefer vetted CC0 models, textures and photos over hand-coded detail. Ask before each download and record licence, creator and URL in `design-notes.md`. Polish only what is in the first view.
+- Build nothing else on an unapproved centrepiece's motif (no matching logo, footer or sidebar). If it gets cut, all of that gets cut with it.
 - Gallery (`config.gallery`): reuse invisible plumbing freely (renderer setup, hold-still handling, drawer logic, reveal timing). Use a signature piece (anything a visitor would notice) only when this site's reference or grill points to it. Check `config.galleryLog` first and warn before repeating a piece another site already uses; log every use.
 
 ## 5. Check-ins
@@ -65,12 +68,12 @@ Run all of these yourself. Show nothing that fails one.
 - **Motion:** `node scripts/motion-check.mjs <path>` on a production build. Chrome frame times plus a WebKit run. No default linear easing; motion flows with the scroll. WebKit is not Safari: name anything only Safari could show as unchecked.
 - **Not basic:** `checks/not-basic.md` against the screenshots.
 - **Core musts:** reduced-motion path, pause offscreen and on a hidden tab, content visible without JS.
+- **Match:** `checks/match.md` after every fix round, against the Agreed list and each fix's before/after crops.
 
 ## 7. Judge
 
-At each milestone, run `judge.md` as a fresh subagent (model from `config.judgeModel`). Give it only what that file lists.
-- On "reject": fix its top 3 issues once, run it once more, then show the user regardless with its verdict attached.
-- Before the user answers, record the judge's prediction; after, record the user's call (`node scripts/judge-score.mjs add <site> <predicted> <actual>`). Every mismatch becomes a lesson (step 9).
+At each milestone, run `judge.md` as a fresh subagent (model from `config.judgeModel`). Give it only what that file lists: 6 examples from `scripts/pick-examples.mjs`, the site's own notes and the screens. After each check-in, add the screens the user judged to the bank.
+Then follow its "After it answers": fix, match check, before/after page, the judge box in chat, and log the verdict and every call the user answers. Every screen the user judged goes into the judge's bank (`pick-examples.mjs add`), the ones it got wrong above all.
 
 ## 8. Words
 
@@ -93,7 +96,7 @@ Load `copywriting` only for pages whose job is to sell.
 
 ## 10. Report each check-in
 
-At most 5 lines: what is shown, gate results, judge verdict, anything only the user can judge (true feel, Safari), and cost:
+The judge box first (`judge.md`), then at most 5 lines: what is shown, gate results, anything only the user can judge (true feel, Safari), and cost:
 `node scripts/usage.mjs` gives this session's tokens since the last check-in, judge included.
 If one part keeps costing more than its share, say so and suggest a cut.
 

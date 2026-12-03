@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ship it or not</title>
+<style>
+  :root { --bg: #161616; --surface: #222; --ink: #f1f1ef; --muted: #a9aaa4; --yes: #9fd09c; --no: #e29a8a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, sans-serif; }
+  main { max-width: 1240px; margin: 0 auto; padding: 20px 16px 32px; display: grid; gap: 16px; }
+  header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  h1 { font-size: 22px; font-weight: 600; margin: 0; }
+  .ctx { color: var(--muted); margin: 0; }
+  .frame { background: var(--surface); border-radius: 12px; overflow: auto; max-height: 72vh; }
+  .frame img { display: block; width: 100%; height: auto; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  button { font: inherit; border: 0; border-radius: 999px; padding: 12px 22px; cursor: pointer; background: var(--surface); color: var(--ink);
+    transition: transform 0.15s ease-out, background-color 0.15s ease-out; }
+  button:hover { background: #2e2e2e; }
+  button:active { transform: scale(0.97); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .yes { background: var(--yes); color: #102010; } .yes:hover { background: #b6dcb3; }
+  .no { background: var(--no); color: #2a110c; } .no:hover { background: #ebb1a4; }
+  input { font: inherit; flex: 1 1 260px; padding: 12px 16px; border-radius: 999px; border: 0; background: var(--surface); color: var(--ink); }
+  kbd { font: inherit; font-size: 13px; opacity: 0.6; margin-left: 8px; }
+  .done { text-align: center; padding: 80px 16px; }
+</style>
+</head>
+<body>
+<main id="app"><p class="ctx">Loading…</p></main>
+<script>
+const app = document.getElementById('app');
+let cases = [], labels = {}, queue = [], i = 0;
+
+async function start() {
+  cases = await (await fetch('/cases.json')).json();
+  labels = await (await fetch('/labels.json')).json();
+  queue = cases.filter((c) => !labels[c.id]).sort(() => Math.random() - 0.5);
+  show();
+}
+
+function show() {
+  if (i >= queue.length) {
+    app.innerHTML = '<div class="done"><h1>All done</h1><p class="ctx">Your picks are saved. Tell Claude "labels done".</p></div>';
+    return;
+  }
+  const c = queue[i];
+  const n = cases.length - queue.length + i + 1;
+  app.innerHTML = `
+    <header><h1>Would you ship this?</h1><span class="ctx">${n} of ${cases.length}</span></header>
+    <p class="ctx">${c.site} · ${c.screen} · judge only what is in this screenshot, as if it were all you saw</p>
+    <div class="frame"><img src="/img/${c.img}" alt="${c.site}, ${c.screen}"></div>
+    <div class="row">
+      <button class="yes" data-v="accept">Ship it<kbd>Y</kbd></button>
+      <button class="no" data-v="reject">Not good enough<kbd>N</kbd></button>
+      <button data-v="unsure">Can't tell<kbd>C</kbd></button>
+      ${i > 0 ? '<button data-back>Back</button>' : ''}
+    </div>
+    <div class="row"><input id="note" placeholder="Why, in a few words (optional)" autocomplete="off"></div>`;
+  app.querySelectorAll('[data-v]').forEach((b) => b.onclick = () => pick(b.dataset.v));
+  const back = app.querySelector('[data-back]');
+  if (back) back.onclick = () => { i--; show(); };
+}
+
+async function pick(verdict) {
+  const c = queue[i];
+  const note = document.getElementById('note').value;
+  await fetch('/label', { method: 'POST', body: JSON.stringify({ id: c.id, verdict, note }) });
+  i++;
+  show();
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT') return;
+  const v = { y: 'accept', n: 'reject', c: 'unsure' }[e.key.toLowerCase()];
+  if (v && queue[i]) pick(v);
+});
+
+start();
+</script>
+</body>
+</html>

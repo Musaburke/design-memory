@@ -7,8 +7,14 @@
   "references": "~/.claude/design-memory/references",
   "lessons": "~/.claude/design-memory/lessons.md",
   "words": "~/.claude/design-memory/words.md",
+  "judgeLessons": "~/.claude/design-memory/judge-lessons.md",
+  "judgeFlags": "~/.claude/design-memory/judge-flags.md",
+  "judgeBank": "~/.claude/design-memory/labels/bank.json",
   "gallery": "/path/to/your/component-gallery (optional)",
   "galleryLog": "~/.claude/design-memory/gallery-log.md",
   "judgeModel": "sonnet",
-  "privateTerms": ["your name", "your notes folder"]
+  "privateTerms": [
+    "your name",
+    "your notes folder"
+  ]
 }

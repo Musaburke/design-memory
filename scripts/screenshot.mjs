@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 // Screenshot a page at desktop (1440) and mobile (390) widths.
 // Usage:
-//   node scripts/screenshot.mjs <path-or-url> [label] [--full] [--hd] [--png] [--out <dir>] [--size WxH] [--scroll <px|#id+px>]
+//   node scripts/screenshot.mjs <path-or-url> [label] [--full] [--hd] [--png] [--out <dir>] [--size WxH] [--scroll <px|#id+px>] [--wait <ms>] [--click <selector>]
 //   node scripts/screenshot.mjs /about            -> http://localhost:4321/about
 //   node scripts/screenshot.mjs https://site.com  -> any URL
 // Output: .tmp/shots/ in the current folder: <label>-desktop.jpg and <label>-mobile.jpg (overwritten each run).
 // --size 1280x720 shoots one custom viewport (label suffix = the size) instead of desktop + mobile.
+// --wait 4000 holds that long after load so preloaders, intros and fades finish before a viewport shot.
+// --click 'button.reject' clicks that element first if it exists (cookie banners, start screens); 'a||b' clicks in turn.
 // --scroll 2400 or --scroll #journey+900 scrolls there before a viewport shot (for pinned or scroll-driven sections).
 // Default is 1x JPEG, which is cheap to read back. --hd = 2x, --png = PNG (use both for project captures).
 // Needs Google Chrome installed (uses playwright-core with channel "chrome", no browser download).
@@ -22,7 +24,9 @@ const outDir = outIdx > -1 ? args[outIdx + 1] : '.tmp/shots';
 const valueOf = (flag) => { const i = args.indexOf(flag); return i > -1 ? args[i + 1] : undefined; };
 const size = valueOf('--size');
 const scroll = valueOf('--scroll');
-const positional = args.filter((a, i) => !a.startsWith('--') && !['--out', '--size', '--scroll'].includes(args[i - 1]));
+const wait = Number(valueOf('--wait') ?? 0);
+const click = valueOf('--click');
+const positional = args.filter((a, i) => !a.startsWith('--') && !['--out', '--size', '--scroll', '--wait', '--click'].includes(args[i - 1]));
 const target = positional[0] ?? '/';
 const base = process.env.BASE_URL ?? 'http://localhost:4321';
 const url = /^(https?|file):\/\//.test(target) ? target : base + (target.startsWith('/') ? target : '/' + target);
@@ -42,6 +46,11 @@ try {
     const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: hd ? 2 : 1 });
     await page.goto(url, { waitUntil: 'networkidle' });
     await page.evaluate(() => document.fonts.ready);
+    for (const sel of click ? click.split('||') : []) {
+      await page.locator(sel).first().click({ timeout: 3000 }).catch(() => console.log(`WARN: nothing to click for ${sel}`));
+      await page.waitForTimeout(400);
+    }
+    if (wait) await page.waitForTimeout(wait);
     if (full) {
       // Scroll through the page so lazy images load and scroll reveals fire, then return to top.
       await page.evaluate(async () => {
