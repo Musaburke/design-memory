@@ -4,12 +4,13 @@
 //   node scripts/setup.mjs            full setup (rate, day-one judge test, judge mode, finish)
 //   node scripts/setup.mjs --more     rate more screens later (spares and their own sites; no judge test)
 //   node scripts/setup.mjs --type Tool   rate screens for one site type (from packs/types/<type>.json)
-//   add --no-open to print the address instead of opening a browser, --port <n> to pick the port.
+//   add --no-open to print the address instead of opening a browser, --port <n> to pick the port,
+//   --watch to reload the open page whenever a file in setup/ changes (for working on the page itself).
 // Rating costs no Claude tokens. Two short headless Claude runs happen after rating:
 // one reads only the user's words to name their taste (~2k tokens), one is the day-one judge test (~25k).
 // Everything stays on this machine: screenshots, ratings and notes live in the data folder.
 import http from 'node:http';
-import { readFileSync, writeFileSync, mkdirSync, existsSync, copyFileSync, appendFileSync, readdirSync, createReadStream } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, copyFileSync, appendFileSync, readdirSync, createReadStream, watch } from 'node:fs';
 import { join, extname, dirname, basename } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { spawn, execFileSync } from 'node:child_process';
@@ -128,8 +129,9 @@ function readiness() {
   for (const x of r) for (const c of x.disliked ?? []) reasonCount[c] = (reasonCount[c] ?? 0) + 1;
   const backed = Object.entries(reasonCount).filter(([, n]) => n >= 2).map(([c]) => c);
   const need = { likes: Math.max(0, 6 - likes), dislikes: Math.max(0, 6 - dislikes), reasons: Math.max(0, 3 - backed.length) };
-  const parts = [Math.min(likes, 6) / 6, Math.min(dislikes, 6) / 6, Math.min(backed.length, 3) / 3];
-  return { likes, dislikes, backed, reasonCount, need, ready: !need.likes && !need.dislikes && !need.reasons, progress: parts.reduce((a, b) => a + b) / 3 };
+  // Every rating that is still needed moves the ring; a backed reason weighs double (the page mirrors this in readinessOf).
+  const progress = (Math.min(likes, 6) + Math.min(dislikes, 6) + 2 * Math.min(backed.length, 3)) / 18;
+  return { likes, dislikes, backed, reasonCount, need, ready: !need.likes && !need.dislikes && !need.reasons, progress };
 }
 
 // ---------- other design skills ----------
@@ -329,6 +331,38 @@ function writeConfig() {
   return target;
 }
 
+// ---------- adding a site ----------
+// Accepts "example.com", "www.example.com/page" or a full http(s) address. Only public websites:
+// no logins in the address, no IP addresses, no local or private names, and the name must resolve to a public IP.
+const PRIVATE_IP = /^(0\.|10\.|127\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|::1$|::$|f[cd]|fe80|::ffff:)/i;
+async function checkSiteUrl(input) {
+  let raw = String(input ?? '').trim();
+  if (!raw) return { error: 'Type a site address first, like example.com.' };
+  if (raw.length > 300 || /\s/.test(raw)) return { error: "That doesn't look like a web address. Try something like example.com." };
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(raw)) {
+    if (/^[a-z][a-z0-9+.-]*:/i.test(raw) && !/^[^:/]+:\d+(\/|$)/.test(raw)) return { error: 'Only website addresses work here (http or https).' };
+    raw = 'https://' + raw.replace(/^\/+/, '');
+  }
+  let url;
+  try { url = new URL(raw); } catch { return { error: "That doesn't look like a web address. Try something like example.com." }; }
+  if (!/^https?:$/.test(url.protocol)) return { error: 'Only website addresses work here (http or https).' };
+  if (url.username || url.password) return { error: 'Leave out any login details: just the site address.' };
+  const host = url.hostname.toLowerCase().replace(/\.$/, '');
+  if (/^\[|^\d+(\.\d+){3}$/.test(host)) return { error: 'Use the site\'s name (like example.com), not an IP address.' };
+  if (host === 'localhost' || /\.(local|localhost|internal|lan|home|test|example|invalid|onion)$/.test(host)) return { error: 'That address only works on your own network. Add a public website.' };
+  const labels = host.split('.');
+  const okLabel = (l) => /^(?!-)[a-z0-9-]{1,63}(?<!-)$/.test(l) || /^xn--[a-z0-9-]+$/.test(l);
+  if (labels.length < 2 || !labels.every(okLabel) || !/^([a-z]{2,63}|xn--[a-z0-9-]+)$/.test(labels.at(-1))) return { error: "That doesn't look like a web address. Try something like example.com." };
+  if (host === 'localhost' || /\.(local|localhost|internal|lan|home|test|example|invalid|onion)$/.test(host)) return { error: 'That address only works on your own network. Add a public website.' };
+  try {
+    const { lookup } = await import('node:dns/promises');
+    const ips = await lookup(host, { all: true });
+    if (!ips.length || ips.some((a) => PRIVATE_IP.test(a.address))) return { error: 'That address only works on your own network. Add a public website.' };
+  } catch { return { error: `Couldn't find ${host}. Check the spelling.` }; }
+  url.hostname = host; url.hash = '';
+  return { url };
+}
+
 // ---------- server ----------
 const token = randomBytes(16).toString('hex');
 const pageDir = join(skillRoot, 'setup');
@@ -345,6 +379,17 @@ function publicState() {
   };
 }
 
+// --watch: tell open pages to reload when the page or its assets change (debounced, so one save = one reload).
+const live = args.includes('--watch');
+const liveClients = new Set();
+if (live) {
+  let tick;
+  watch(pageDir, { recursive: true }, (_, f) => {
+    if (!f || f.startsWith('src')) return;
+    clearTimeout(tick); tick = setTimeout(() => liveClients.forEach((c) => c.write('data: reload\n\n')), 150);
+  });
+}
+
 let finishedResolve;
 const finished = new Promise((r) => (finishedResolve = r));
 
@@ -355,15 +400,22 @@ const server = http.createServer(async (req, res) => {
   if (!/^(127\.0\.0\.1|localhost):\d+$/.test(host)) return send(res, 403, { error: 'bad host' });
   if (u.pathname === '/' || u.pathname === '/index.html') {
     if (u.searchParams.get('t') !== token) return send(res, 403, 'Open the address setup printed (it carries a key).', 'text/plain');
-    return send(res, 200, readFileSync(join(pageDir, 'index.html'), 'utf8').replace('%%TOKEN%%', token), types['.html']);
+    let page = readFileSync(join(pageDir, 'index.html'), 'utf8').replace('%%TOKEN%%', token);
+    if (live) page = page.replace('</body>', `<script>new EventSource('/__live?t=${token}').onmessage = () => location.reload();</script></body>`);
+    return send(res, 200, page, types['.html']);
   }
   if (u.pathname.startsWith('/assets/')) {
     const f = join(pageDir, 'assets', basename(u.pathname));
     if (!existsSync(f)) return send(res, 404, 'not found', 'text/plain');
-    res.writeHead(200, { 'content-type': types[extname(f)] ?? 'application/octet-stream', 'cache-control': 'max-age=3600' });
+    res.writeHead(200, { 'content-type': types[extname(f)] ?? 'application/octet-stream', 'cache-control': live ? 'no-store' : 'max-age=3600' });
     return createReadStream(f).pipe(res);
   }
   if (req.headers['x-token'] !== token && u.searchParams.get('t') !== token) return send(res, 403, { error: 'missing key' });
+  if (live && u.pathname === '/__live') {
+    res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' }); res.write(': on\n\n');
+    liveClients.add(res); req.on('close', () => liveClients.delete(res));
+    return;
+  }
   if (u.pathname.startsWith('/shots/')) {
     const f = join(shotsDir, basename(u.pathname));
     if (!existsSync(f)) return send(res, 404, 'not found', 'text/plain');
@@ -392,11 +444,14 @@ const server = http.createServer(async (req, res) => {
     return send(res, 200, publicState());
   }
   if (u.pathname === '/api/add-url') {
-    let url;
-    try { url = new URL(String(body.url).trim()); } catch { return send(res, 400, { error: "That doesn't look like a web address." }); }
-    if (!/^https?:$/.test(url.protocol) || /^(localhost|127\.|10\.|192\.168\.|0\.)/.test(url.hostname)) return send(res, 400, { error: 'Use a public http(s) address.' });
+    const checked = await checkSiteUrl(body.url);
+    if (checked.error) return send(res, 400, { error: checked.error });
+    const url = checked.url;
     const scr = { id: slug(url.href), url: url.href, type: body.type ?? 'Showpiece', status: 'loading', own: true };
-    if (!state.screens.some((x) => x.id === scr.id)) { state.screens.push(scr); save(); startCapture([scr]); }
+    const same = [...state.screens, ...state.spares].find((x) => x.id === scr.id || new URL(x.url).hostname.replace(/^www\./, '') === url.hostname.replace(/^www\./, '') && new URL(x.url).pathname === url.pathname);
+    if (same && state.screens.includes(same)) return send(res, 400, { error: 'That site is already in your screens.' });
+    if (same) { state.screens.push(same); save(); startCapture([same]); return send(res, 200, publicState()); }
+    state.screens.push(scr); save(); startCapture([scr]);
     return send(res, 200, publicState());
   }
   if (u.pathname === '/api/finish') {
